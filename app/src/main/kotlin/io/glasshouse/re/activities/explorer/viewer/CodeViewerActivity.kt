@@ -39,10 +39,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -310,7 +311,7 @@ fun CodeViewerScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.Save, contentDescription = stringResource(R.string.code_viewer_save_content_desc))
+                            Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.code_viewer_save_content_desc))
                         }
                     } else {
                         IconButton(
@@ -329,7 +330,7 @@ fun CodeViewerScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.code_viewer_edit_content_desc))
+                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.code_viewer_edit_content_desc))
                         }
                     }
 
@@ -345,7 +346,7 @@ fun CodeViewerScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.code_viewer_copy_content_desc))
+                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.code_viewer_copy_content_desc))
                         }
                     }
 
@@ -363,7 +364,7 @@ fun CodeViewerScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.code_viewer_share_content_desc))
+                            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.code_viewer_share_content_desc))
                         }
                     }
 
@@ -371,7 +372,7 @@ fun CodeViewerScreen(
 
                     Box {
                         IconButton(onClick = { showOverflowMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = null)
+                            Icon(Icons.Filled.MoreVert, contentDescription = null)
                         }
                         DropdownMenu(
                             expanded = showOverflowMenu,

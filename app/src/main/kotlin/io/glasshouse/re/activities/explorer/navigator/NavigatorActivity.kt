@@ -48,11 +48,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -299,11 +299,11 @@ fun NavigatorScreen(
                                 }
                         }
                     }) {
-                        Icon(Icons.Default.Share, contentDescription = stringResource(R.string.shareSource))
+                        Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.shareSource))
                     }
 
                     IconButton(onClick = { showDeleteDialog = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.deleteSource))
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.deleteSource))
                     }
                 },
                 scrollBehavior = scrollBehavior
@@ -410,16 +410,16 @@ fun NavigatorScreen(
         val isDir = sheetItem.file.isDirectory
         val ext = sheetItem.file.extension.lowercase()
         val (sheetIcon, sheetIconTint, sheetContainerColor) = when {
-            isDir -> Triple(Icons.Default.Folder, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
-            ext == "java" -> Triple(Icons.Default.Code, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
-            ext == "kt" -> Triple(Icons.Default.Terminal, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
-            ext == "xml" || ext == "html" -> Triple(Icons.Default.Html, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
-            ext == "json" -> Triple(Icons.Default.DataObject, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
-            ext == "js" || ext == "ts" -> Triple(Icons.Default.Javascript, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
+            isDir -> Triple(Icons.Filled.List, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
+            ext == "java" -> Triple(Icons.Filled.Build, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
+            ext == "kt" -> Triple(Icons.Filled.Build, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
+            ext == "xml" || ext == "html" -> Triple(Icons.Filled.List, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
+            ext == "json" -> Triple(Icons.Filled.List, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
+            ext == "js" || ext == "ts" -> Triple(Icons.Filled.List, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
             arrayOf("txt", "md", "properties", "sql", "yml", "yaml", "smali", "class").contains(ext) ->
-                Triple(Icons.Default.Description, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
+                Triple(Icons.Filled.List, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
             arrayOf("jpeg", "jpg", "png", "webp", "gif").contains(ext) ->
-                Triple(Icons.Default.Image, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
+                Triple(Icons.Filled.List, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
             else ->
                 Triple(Icons.Filled.List, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceContainerHighest)
         }
@@ -592,7 +592,7 @@ fun NavigatorScreen(
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(imageVector = Icons.Filled.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(14.dp))
                                 Text(
                                     text = stringResource(R.string.navigator_activity_action_share),
@@ -621,7 +621,7 @@ fun NavigatorScreen(
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            Icon(imageVector = Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                             Spacer(modifier = Modifier.width(14.dp))
                             Text(
                                 text = stringResource(R.string.navigator_activity_action_delete),
@@ -703,20 +703,20 @@ private fun FileItemCard(
     val ext = fileItem.file.extension.lowercase()
 
     val (icon, iconTint, containerColor) = when {
-        isDir -> Triple(Icons.Default.Folder, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
-        ext == "java" -> Triple(Icons.Default.Code, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
-        ext == "kt" -> Triple(Icons.Default.Code, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
-        ext == "xml" -> Triple(Icons.Default.Code, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
-        ext == "html" || ext == "htm" -> Triple(Icons.Default.Html, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
-        ext == "json" -> Triple(Icons.Default.DataObject, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
-        ext == "js" || ext == "ts" -> Triple(Icons.Default.Javascript, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
-        ext == "smali" -> Triple(Icons.Default.Terminal, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
+        isDir -> Triple(Icons.Filled.List, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
+        ext == "java" -> Triple(Icons.Filled.Build, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
+        ext == "kt" -> Triple(Icons.Filled.Build, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
+        ext == "xml" -> Triple(Icons.Filled.Build, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
+        ext == "html" || ext == "htm" -> Triple(Icons.Filled.List, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
+        ext == "json" -> Triple(Icons.Filled.List, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
+        ext == "js" || ext == "ts" -> Triple(Icons.Filled.List, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
+        ext == "smali" -> Triple(Icons.Filled.Build, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
         arrayOf("zip", "jar", "apk", "dex", "arsc").contains(ext) ->
-            Triple(Icons.Default.FolderZip, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
+            Triple(Icons.Filled.List, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
         arrayOf("txt", "md", "properties", "sql", "yml", "yaml", "class", "ini", "cfg", "log").contains(ext) ->
-            Triple(Icons.Default.Description, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
+            Triple(Icons.Filled.List, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
         arrayOf("jpeg", "jpg", "png", "webp", "gif", "svg", "bmp").contains(ext) ->
-            Triple(Icons.Default.Image, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
+            Triple(Icons.Filled.List, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
         else ->
             Triple(Icons.Filled.List, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceContainerHighest)
     }

@@ -517,7 +517,7 @@ private fun writeTheme(context: Context, mode: String) {
 
 /* -------------------------------------------------------------------- загрузка */
 
-private fun readPackage(context: Context, uri: Uri): PackageInfo? {
+private suspend fun readPackage(context: Context, uri: Uri): PackageInfo? {
     val name = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "package.apk" } ?: "package.apk"
     return runCatching { PackageInfo.fromUri(context, uri, name) }.getOrNull()
 }
