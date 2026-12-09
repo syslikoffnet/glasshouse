@@ -34,7 +34,9 @@ jobs:
           key: jars-${{ hashFiles('app/libs/*.jar') }}
 
       - name: assembleDebug
-        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
       - name: assembleRelease (R8)
         run: ./gradlew :app:assembleRelease --stacktrace --no-daemon
