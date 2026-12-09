@@ -85,7 +85,7 @@ app/src/main/kotlin/io/glasshouse/re/
 
 ## Сборка и CI
 
-[![build](https://github.com/USERNAME/glasshouse/actions/workflows/build.yml/badge.svg)](https://github.com/USERNAME/glasshouse/actions/workflows/build.yml)
+[![build](https://github.com/syslikoffnet/glasshouse/actions/workflows/build.yml/badge.svg)](https://github.com/syslikoffnet/glasshouse/actions/workflows/build.yml)
 
 `./gradlew :app:assembleDebug`. GitHub Actions собирает APK на каждый push в `main`
 и выкладывает артефактом. Подробности и подпись релиза — `docs/BUILD.md`.
@@ -162,25 +162,29 @@ app/src/main/kotlin/io/glasshouse/re/
 поиск/смали/xrefs/граф/diff работают. Подробности — `docs/proof/README.md`,
 сырой отчёт — `docs/proof/intel-report-calculator.json`.
 
-UI-слой собран компилятором Kotlin 2.1 с настоящими Compose-артефактами
-(ui/foundation/runtime 1.12.1, material3 1.5.0-alpha29, material-icons-core) на заглушках
-инженерных модулей — 338 классов без ошибок. Проверялись: `GlasshouseTheme`, `GlassKit`,
-обзор, отчёт, браузер классов, просмотр класса, поиск, все девять панелей инструментов,
-хеши, diff, MCP и хост с пятью вкладками.
+Сборка идёт в GitHub Actions (`.github/workflows/build.yml`), прогон на каждый push в `main`:
 
-Что **не** проверено:
+| Шаг | Результат |
+|---|---|
+| `assembleDebug` | **зелёный**, `app-debug.apk` 27 МБ |
+| `assembleRelease` (R8 + shrinkResources) | **зелёный**, `app-release.apk` **8.7 МБ** |
+| Проверка содержимого APK | dex ×3, native для arm64-v8a / armeabi-v7a / x86 / x86_64, 419 файлов |
+| Наличие наших модулей в dex | `OverviewScreenKt`, `GlasshouseAppKt`, `ApkIntelAnalyzer`, `GlasshouseMcpServer`, `ThemeKt`, `SmaliEngine` — на месте |
 
-- полная Gradle-сборка `./gradlew assembleDebug` — в песочнице нет Android SDK и сети для
-  resolution зависимостей; первый прогон может потребовать правок в `MainActivity.kt`
-  (оставлены `UpdateManager`, `DecompilerActivity`, `DecompilerActionReceiver`);
-- запуск на устройстве: вёрстка (плотность, отступы, поведение нижней панели) проверялась
-  только в HTML-прототипе `docs/glasshouse-ui-prototype.html`, не в Compose-рендере;
-- отдельные вызовы ядра из новых панелей: `ApkModule.stringPool` для строк, `serializeToXml()`
-  для манифеста, `hardeningOf()` для ELF-заголовков — API скомпилированы против настоящей
-  ARSCLib, но на реальном пакете панели ещё не прогонялись;
-- `BuildPane` — каркас: шаги apktool → zipalign → apksigner только пишут журнал, реальная
-  сборка на устройстве не подключена;
-- `SearchScreen` из «Ещё» открывает классы только после подключения навигации к detail-экрану.
+Ядро проверено прогоном на реальном APK (F-Droid Calculator): пакет, метка, SDK, 6 эндпоинтов,
+3 SDK, подпись `CN=FDroid` (SHA-256 сверен с `openssl`), поиск/smali/xrefs/граф/diff работают.
+Подробности — `docs/proof/README.md`, сырой отчёт — `docs/proof/intel-report-calculator.json`.
+
+Что по-прежнему **не** проверено:
+
+- **запуск на устройстве/эмуляторе**: APK собирается и содержит код, но UI в рантайме не открывался
+  (у эмулятора нет root-доступа к файлам для этого пайплайна); первый ручной запуск может выявить
+  мелочи вроде порядка инсетов или поведения нижней панели;
+- отдельные вызовы ядра из новых панелей (`stringPool` для строк, `serializeToXml()` для манифеста,
+  `hardeningOf()` для ELF) компилируются против настоящей ARSCLib, но на реальном пакете не прогонялись;
+- `BuildPane` — каркас: шаги apktool → zipalign → apksigner пишут журнал, реальная сборка не подключена;
+- `SearchScreen` из «Ещё» открывает класс только после подключения навигации к detail-экрану;
+- release подписан debug-ключом — для раздачи нужен свой (см. `docs/BUILD.md`).
 
 ## Лицензия и этика## Лицензия и этика
 
