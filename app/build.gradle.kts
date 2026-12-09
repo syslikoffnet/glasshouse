@@ -89,12 +89,6 @@ android {
         viewBinding = true
         compose = true
     }
-
-    kotlinOptions {
-        jvmTarget = "21"
-        // Инкрементальная компиляция и параллельный фронтенд — заметно быстрее на CI.
-        freeCompilerArgs += listOf("-Xjvm-default=all")
-    }
 }
 
 dependencies {
