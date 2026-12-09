@@ -277,7 +277,9 @@ class GlasshouseMcpServer(
             ToolInfo("smali_class", "Smali-листинг класса (class)", schema("class" to "string")),
             ToolInfo("call_graph", "Граф вызовов для класса/метода (class, method, depth)", schema("class" to "string", "method" to "string", "depth" to "number")),
             ToolInfo("xrefs", "Кто ссылается на класс/метод (class, member)", schema("class" to "string", "member" to "string")),
-            ToolInfo("intel_report", "Отчёт безопасности по открытому пакету (JSON)", schema())
+            ToolInfo("intel_report", "Отчёт безопасности по открытому пакету (JSON)", schema()),
+            ToolInfo("disasm_method", "Дизассемблировать метод: адреса, инструкции, базовые блоки, pseudo-C (class, method)", schema("class" to "string", "method" to "string")),
+            ToolInfo("list_methods", "Методы класса из dex: флаги доступа, сигнатура, есть ли байткод (class)", schema("class" to "string"))
         )
     }
 
@@ -354,7 +356,50 @@ class GlasshouseMcpServer(
             refs.take(300).joinToString("\n") { "${it.className}.${it.method} — ${it.detail}" }
         }
         "intel_report" -> intelJson ?: error("отчёт ещё не сформирован")
+        "list_methods" -> {
+            val cls = findClass(args.getString("class")) ?: error("класс не найден в dex")
+            io.glasshouse.re.studio.DisasmEngine.classListing(cls).methods.joinToString("\n") { sig ->
+                "%-28s %-10s %s%s".format(sig.name, sig.accessFlags, sig.descriptor,
+                    if (sig.hasCode) "" else "   (без кода)")
+            }
+        }
+        "disasm_method" -> {
+            val cls = findClass(args.getString("class")) ?: error("класс не найден в dex")
+            val wanted = args.optString("method")
+            val method = cls.methods.firstOrNull { it.name == wanted }
+                ?: error("метод не найден: $wanted")
+            val listing = io.glasshouse.re.studio.DisasmEngine.methodListing(cls, method)
+            val analysis = io.glasshouse.re.studio.DisasmEngine.analyze(listing)
+            buildString {
+                appendLine("${listing.className}.${listing.methodName}  (${listing.accessFlags})")
+                appendLine("регистров: ${listing.registerCount}, инструкций: ${listing.lines.size}, блоков: ${listing.blocks.size}")
+                appendLine()
+                listing.lines.forEach { line ->
+                    appendLine("0x%04X  %-24s %s".format(line.offset, line.mnemonic,
+                        line.operands.joinToString(", ") { it.text }))
+                }
+                appendLine()
+                appendLine("--- блоки ---")
+                listing.blocks.forEach { b -> appendLine("b${b.id}: 0x%04X..0x%04X -> %s".format(b.start, b.end, b.successors.map { "b$it" })) }
+                appendLine()
+                appendLine("--- pseudo-C ---")
+                append(analysis.pseudoC)
+            }
+        }
         else -> error("неизвестный инструмент: $name")
+    }
+
+    /** Resolves a class by name against every dex of the opened package. */
+    private fun findClass(name: String): org.jf.dexlib2.iface.ClassDef? {
+        val wanted = name.trim().removePrefix("L").removeSuffix(";").replace('.', '/')
+        for (dex in dexFilesProvider().filter { it.isFile && it.name.endsWith(".dex") }) {
+            val parsed = runCatching { io.glasshouse.re.engines.SmaliEngine.openDex(dex) }.getOrNull() ?: continue
+            parsed.classes.firstOrNull { cls ->
+                val t = cls.type.removePrefix("L").removeSuffix(";")
+                t == wanted
+            }?.let { return it }
+        }
+        return null
     }
 
     private fun walkSandbox(): List<String> =

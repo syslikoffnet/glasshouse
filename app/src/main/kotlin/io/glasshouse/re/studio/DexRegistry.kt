@@ -76,6 +76,12 @@ object DexRegistry {
         return DisasmEngine.classListing(cls).methods
     }
 
+    /** Все ClassDef пакета — для проходов «кто ссылается на кого» по всему dex. */
+    fun allClasses(pkg: Workspace.Loaded): List<ClassDef> {
+        val index = indexFor(pkg)
+        return index.order.mapNotNull { index.classes[it] }
+    }
+
     fun hasCode(method: Method?): Boolean = method?.implementation != null
 
     fun clear() = byApk.clear()

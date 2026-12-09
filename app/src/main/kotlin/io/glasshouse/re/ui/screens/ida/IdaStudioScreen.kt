@@ -8,7 +8,9 @@ package io.glasshouse.re.ui.screens.ida
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -116,27 +118,26 @@ fun IdaStudioScreen(
     val clipboard = LocalClipboardManager.current
     val tokens = glassTokens
     val renames = remember { mutableStateMapOf<String, String>() }
-    val comments = remember { mutableStateMapOf<Int, String>() }
+    val comments = remember { mutableStateMapOf<String, String>() }
 
     var listing by remember(className) { mutableStateOf<ClassListing?>(null) }
     var loading by remember(className) { mutableStateOf(true) }
+    var methodLoading by remember { mutableStateOf(false) }
     var selectedMethod by remember(className) { mutableStateOf<MethodSig?>(null) }
     var methodListing by remember { mutableStateOf<MethodListing?>(null) }
     var analysis by remember { mutableStateOf<MethodAnalysis?>(null) }
     var xrefs by remember { mutableStateOf<List<XrefHit>>(emptyList()) }
-    var xrefBusy by remember { mutableStateOf(false) }
-    var tab by remember { mutableStateOf(IdaPanel.LISTING) }
-    var renameTarget by remember { mutableStateOf<String?>(null) }
-    var renameDraft by remember(renameTarget) { mutableStateOf("") }
-    var jumpTo by remember { mutableStateOf("") }
-    var statusLine by remember { mutableStateOf("") }
-
-    fun loadMethod(pkg: io.glasshouse.re.workspace.Workspace.Loaded, cls: String, sig: MethodSig, onDone: (MethodListing?, MethodAnalysis?) -> Unit) {
+    // работает и при повороте экрана: выбранный метод переразбирается после пересоздания
+    val openMethod: (MethodSig) -> Unit = { sig ->
+        selectedMethod = sig
+        methodLoading = true
+        methodListing = null
+        analysis = null
         scope.launch {
             val pair = withContext(Dispatchers.Default) {
                 runCatching {
-                    val method = DexRegistry.findMethod(pkg, cls, sig)
-                    val clsDef = DexRegistry.findClass(pkg, cls)
+                    val method = DexRegistry.findMethod(pkg, className, sig)
+                    val clsDef = DexRegistry.findClass(pkg, className)
                     if (method == null || clsDef == null) null
                     else {
                         val ml = DisasmEngine.methodListing(clsDef, method)
@@ -144,8 +145,34 @@ fun IdaStudioScreen(
                     }
                 }.getOrNull()
             }
-            if (pair != null) onDone(pair.first, pair.second) else onDone(null, null)
+            methodListing = pair?.first
+            analysis = pair?.second
+            methodLoading = false
         }
+    }
+    var xrefBusy by remember { mutableStateOf(false) }
+    // false — ссылки на выбранный метод, true — на весь класс
+    var xrefWholeClass by remember { mutableStateOf(false) }
+    var tab by remember { mutableStateOf(IdaPanel.LISTING) }
+    var renameTarget by remember { mutableStateOf<String?>(null) }
+    var renameDraft by remember(renameTarget) { mutableStateOf("") }
+    var jumpTo by remember { mutableStateOf("") }
+    var statusLine by remember { mutableStateOf("") }
+
+    // Ссылки считаем по всему пакету: тап по «Ссылки» открывает метод, переключатель — класс.
+    LaunchedEffect(tab, selectedMethod, xrefWholeClass, className) {
+        if (tab != IdaPanel.XREF) return@LaunchedEffect
+        xrefBusy = true
+        val member = if (xrefWholeClass) "" else selectedMethod?.name.orEmpty()
+        val hits = withContext(Dispatchers.Default) {
+            runCatching {
+                val classes = DexRegistry.allClasses(pkg)
+                if (classes.isEmpty()) emptyList()
+                else DisasmEngine.xrefsOfMember(classes, className, member)
+            }.getOrDefault(emptyList())
+        }
+        xrefs = hits
+        xrefBusy = false
     }
 
     // Загрузка класса: dex читается один раз, дальше всё считается по нему.
@@ -158,11 +185,7 @@ fun IdaStudioScreen(
         }
         listing = result
         loading = false
-        selectedMethod = result?.methods?.firstOrNull()
-        selectedMethod?.let { loadMethod(pkg, className, it) { ml, an ->
-            methodListing = ml
-            analysis = an
-        } }
+        result?.methods?.firstOrNull { it.hasCode }?.let { openMethod(it) }
     }
 
     // Панели
@@ -220,13 +243,9 @@ fun IdaStudioScreen(
                             RoundedCornerShape(7.dp)
                         )
                         .clickable {
-                            selectedMethod = sig
-                            loadMethod(pkg, className, sig) { ml, an ->
-                                methodListing = ml
-                                analysis = an
-                                tab = IdaPanel.LISTING
-                                statusLine = ml?.let { "${it.lines.size} инструкций · ${it.blocks.size} блоков" } ?: "нет кода"
-                            }
+                            openMethod(sig)
+                            tab = IdaPanel.LISTING
+                            statusLine = sig.display
                         }
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
@@ -256,19 +275,6 @@ fun IdaStudioScreen(
                     selected = tab == panel
                 ) {
                     tab = panel
-                    if (panel == IdaPanel.XREF && xrefs.isEmpty()) {
-                        xrefBusy = true
-                        scope.launch {
-                            val hits = withContext(Dispatchers.Default) {
-                                runCatching {
-                                    val clsDef = DexRegistry.findClass(pkg, className) ?: return@runCatching emptyList()
-                                    DisasmEngine.xrefsOfMember(listOf(clsDef), className, "")
-                                }.getOrDefault(emptyList())
-                            }
-                            xrefs = hits
-                            xrefBusy = false
-                        }
-                    }
                 }
             }
         }
@@ -326,19 +332,18 @@ fun IdaStudioScreen(
                     listing = methodListing,
                     renames = renames,
                     comments = comments,
-                    onComment = { offset, text -> comments[offset] = text },
+                    commentsKeyOf = { offset -> commentsKey(selectedMethod, offset) },
+                    onComment = { offset, text ->
+                        val key = commentsKey(selectedMethod, offset)
+                        if (text.isBlank()) comments.remove(key) else comments[key] = text
+                    },
                     onFollowOffset = { target ->
                         methodListing?.lineAt(target)?.let { statusLine = "0x%04X: %s".format(it.offset, it.raw) }
                     },
                     onOpenMethod = { opName ->
                         val sig = listing?.methods?.firstOrNull { it.name == opName }
-                        if (sig != null) {
-                            selectedMethod = sig
-                            loadMethod(pkg, className, sig) { ml, an ->
-                                methodListing = ml
-                                analysis = an
-                            }
-                        } else statusLine = "метод $opName не в этом классе"
+                        if (sig != null) openMethod(sig)
+                        else statusLine = "метод $opName не в этом классе"
                     },
                     onOpenClass = { cls -> onOpenClass(cls) }
                 )
@@ -358,7 +363,13 @@ fun IdaStudioScreen(
 
                 IdaPanel.VARS -> VarsPane(analysis, methodListing)
 
-                IdaPanel.XREF -> XrefPane(xrefs, xrefBusy, onOpenClass)
+                IdaPanel.XREF -> XrefPane(
+                    xrefs = xrefs,
+                    busy = xrefBusy,
+                    wholeClass = xrefWholeClass,
+                    onToggleScope = { xrefWholeClass = !xrefWholeClass },
+                    onOpenClass = onOpenClass
+                )
 
                 IdaPanel.CODE -> CodePane(analysis?.pseudoC, onPatch)
 
@@ -421,13 +432,22 @@ private enum class IdaPanel(val label: String) {
     DUMP("Дамп")
 }
 
+/**
+ * Ключ комментария: адрес в листинге метода надо привязывать к dex-смещению,
+ * иначе вложенные блоки разных методов делят одни и те же 0x0000.
+ */
+private fun commentsKey(sig: MethodSig?, offset: Int): String =
+    "%s@%04X".format(sig?.descriptor ?: "", offset)
+
 /* ------------------------------------------------------------------ листинг --- */
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ListingPane(
     listing: MethodListing?,
     renames: Map<String, String>,
-    comments: Map<Int, String>,
+    comments: Map<String, String>,
+    commentsKeyOf: (Int) -> String,
     onComment: (Int, String) -> Unit,
     onFollowOffset: (Int) -> Unit,
     onOpenMethod: (String) -> Unit,
@@ -439,7 +459,8 @@ private fun ListingPane(
     }
     val tokens = glassTokens
     val listState = rememberLazyListState()
-    val rowHeightDp = 22
+    var commentAt by remember { mutableStateOf<Int?>(null) }
+    var commentDraft by remember(commentAt) { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize()) {
         // Заголовок листинга как в IDA
@@ -472,7 +493,13 @@ private fun ListingPane(
                                 else -> androidx.compose.ui.graphics.Color.Transparent
                             }
                         )
-                        .clickable { onFollowOffset(line.offset) }
+                        .combinedClickable(
+                            onClick = { onFollowOffset(line.offset) },
+                            onLongClick = {
+                                commentAt = line.offset
+                                commentDraft = comments[commentsKeyOf(line.offset)].orEmpty()
+                            }
+                        )
                         .padding(vertical = 2.dp)
                 ) {
                     // Адрес
@@ -533,7 +560,7 @@ private fun ListingPane(
                         }
                     }
                 }
-                comments[line.offset]?.let { comment ->
+                comments[commentsKeyOf(line.offset)]?.let { comment ->
                     Text(
                         "; $comment",
                         style = MonoStyle,
@@ -545,6 +572,44 @@ private fun ListingPane(
             }
             item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+
+    commentAt?.let { offset ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { commentAt = null },
+            title = { Text("Комментарий к 0x%04X".format(offset), style = MaterialTheme.typography.titleSmall) },
+            text = {
+                Column {
+                    Text(
+                        "Долгое нажатие по строке листинга ставит комментарий к адресу.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    BasicTextField(
+                        value = commentDraft,
+                        onValueChange = { commentDraft = it },
+                        textStyle = MonoStyle.copy(fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .border(1.dp, tokens.hairlineStrong, RoundedCornerShape(6.dp))
+                            .padding(8.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                OutlinedButton(onClick = {
+                    onComment(offset, commentDraft)
+                    commentAt = null
+                }) { Text("Сохранить") }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = {
+                    onComment(offset, "")
+                    commentAt = null
+                }) { Text("Удалить") }
+            }
+        )
     }
 }
 
@@ -634,31 +699,54 @@ private fun VarsPane(analysis: MethodAnalysis?, listing: MethodListing?) {
 /* ------------------------------------------------------------------- xrefs ---- */
 
 @Composable
-private fun XrefPane(xrefs: List<XrefHit>, busy: Boolean, onOpenClass: (String) -> Unit) {
-    if (busy) {
-        GlassEmpty(Icons.Filled.Search, "Считаю xrefs", "Проход по всем классам: кто ссылается на этот класс.")
-        return
-    }
-    if (xrefs.isEmpty()) {
-        GlassEmpty(Icons.Filled.Search, "Ссылок не найдено", "На этот класс никто не ссылается в dex — или он вызывается только по строке/рефлексии.")
-        return
-    }
-    LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-        items(xrefs) { hit ->
-            GlassCard(modifier = Modifier.padding(bottom = 6.dp)) {
-                GlassRow(
-                    title = hit.fromClass,
-                    subtitle = "${hit.fromMethod}  @0x%04X".format(hit.offset),
-                    trailing = hit.kind,
-                    mono = true,
-                    onClick = { onOpenClass(hit.fromClass) },
-                    showChevron = true
-                )
+private fun XrefPane(
+    xrefs: List<XrefHit>,
+    busy: Boolean,
+    wholeClass: Boolean,
+    onToggleScope: () -> Unit,
+    onOpenClass: (String) -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            GlassChip(text = "Весь класс", selected = wholeClass) { onToggleScope() }
+            Text(
+                when {
+                    busy -> "проход по dex…"
+                    xrefs.isEmpty() -> "совпадений нет"
+                    else -> "${xrefs.size} ссылок"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        when {
+            xrefs.isNotEmpty() -> LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                items(xrefs) { hit ->
+                    GlassCard(modifier = Modifier.padding(bottom = 6.dp)) {
+                        GlassRow(
+                            title = hit.fromClass,
+                            subtitle = "${hit.fromMethod}  @0x%04X".format(hit.offset),
+                            trailing = hit.kind,
+                            mono = true,
+                            onClick = { onOpenClass(hit.fromClass) },
+                            showChevron = true
+                        )
+                    }
+                }
             }
+            else -> GlassEmpty(
+                Icons.Filled.Search,
+                "Ссылок не найдено",
+                if (wholeClass) "На класс никто не ссылается в dex: вызов только по строке или рефлексии."
+                else "На метод никто не ссылается. Переключите на «Весь класс»."
+            )
         }
     }
 }
-
 /* -------------------------------------------------------------------- code ---- */
 
 @Composable
