@@ -1,13 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Подпись релиза: если рядом с проектом есть keystore.properties — берём его,
-// иначе остаётся debug-ключ (годится для внутренних сборок, не для раздачи).
+/*
+ * Подпись релиза: если в корне проекта есть keystore.properties — берём ключ оттуда,
+ * иначе остаётся debug-ключ (годится для внутренних сборок, не для раздачи).
+ */
 val keystoreProps = rootProject.file("keystore.properties")
-val releaseSigning = if (keystoreProps.exists()) {
-    java.util.Properties().apply { keystoreProps.inputStream().use { load(it) } }
+val releaseSigning: Properties? = if (keystoreProps.exists()) {
+    Properties().apply { keystoreProps.inputStream().use { load(it) } }
 } else {
     null
 }
