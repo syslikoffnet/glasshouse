@@ -29,7 +29,7 @@
 ```
 Обзор       пакет, риск-скор, находки-счётчики, задачи, подпись, быстрые переходы
 Отчёт       сводка → находки (раскрываются: где, что делать) → разрешения → сеть → SDK → секреты
-Код         список классов с фильтрами, поиск; карточка класса: Java / Smali / Ссылки / Граф
+Код         список классов с фильтрами, поиск; карточка класса: Java / Smali / Дизасм / Ссылки / Граф
 Инструменты манифест, строки, файлы, .so, поиск по dex, патч smali, сборка, ключи, хеши, diff, MCP
 Ещё         сравнение версий, подпись, native, история, лаборатория, тема, о программе
 ```
@@ -59,6 +59,9 @@ app/src/main/kotlin/io/glasshouse/re/
 ├── engines/
 │   ├── SmaliEngine.kt            НОВОЕ  smali-листинг без baksmali, поиск, xrefs, call graph
 │   └── OnDemandDecompiler.kt     НОВОЕ  вырезает 1 класс в отдельный dex и декомпилирует
+├── studio/                НОВОЕ  дизассемблер-ядро (как IDA, но без нативного движка)
+│   ├── DisasmEngine.kt           листинг с адресами, базовые блоки, регистры, pseudo-C, xrefs
+│   └── DexRegistry.kt            индекс ClassDef/Method по dex-файлам пакета
 ├── lab/ApkDiffer.kt       НОВОЕ  бинарный diff двух сборок
 ├── mcp/GlasshouseMcpServer.kt    НОВОЕ  MCP JSON-RPC, 10 инструментов, 127.0.0.1 + токен
 ├── workspace/Workspace.kt        НОВОЕ  единое состояние: пакет, dex, отчёт, классы
@@ -69,7 +72,10 @@ app/src/main/kotlin/io/glasshouse/re/
     ├── GlasshouseApp.kt          хост: 5 вкладок, маршруты, тема, загрузка пакета
     ├── overview/OverviewScreen.kt    обзор пакета
     ├── intel/IntelScreen.kt          отчёт безопасности
-    ├── studio/ClassBrowserScreen.kt  браузер классов + Java/Smali/Xrefs/Граф
+    ├── studio/ClassBrowserScreen.kt  браузер классов + Java/Smali/Дизасм/Xrefs/Граф
+    ├── ida/IdaStudioScreen.kt        студия: листинг, переходы, переименования, комментарии,
+    │                                 переменные/строки/вызовы, pseudo-C, дамп байтов
+    ├── ida/CfgView.kt                граф базовых блоков на Canvas
     ├── studio/SearchScreen.kt        поиск по всему пакету
     ├── tools/ToolsScreen.kt          список инструментов + 9 панелей (манифест, строки,
     │                                 файлы, native, сборка, ключи, патч, подпись, история, настройки)

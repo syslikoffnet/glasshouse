@@ -55,6 +55,7 @@ import io.glasshouse.re.engines.DecompilerRegistry
 import io.glasshouse.re.engines.OnDemandDecompiler
 import io.glasshouse.re.engines.SmaliEngine
 import io.glasshouse.re.ui.components.GlassCard
+import io.glasshouse.re.ui.screens.ida.IdaStudioScreen
 import io.glasshouse.re.ui.components.GlassChip
 import io.glasshouse.re.ui.components.GlassChipRow
 import io.glasshouse.re.ui.components.GlassCodeBlock
@@ -289,6 +290,12 @@ fun ClassDetailScreen(
         when (tab) {
             DetailTab.JAVA -> CodePane(result?.javaSource, loading, "Java-исходник недоступен — выберите CFR или Procyon")
             DetailTab.SMALI -> CodePane(result?.smaliSource, loading, "Smali недоступен")
+            DetailTab.DISASM -> IdaStudioScreen(
+                className = className,
+                onOpenClass = onOpenClass,
+                onPatch = { onPatch(className) },
+                onBack = { tab = DetailTab.JAVA }
+            )
             DetailTab.XREF -> XrefPane(xrefs, onOpenClass)
             DetailTab.GRAPH -> GraphPane(graph)
         }
@@ -310,7 +317,7 @@ fun ClassDetailScreen(
 }
 
 private enum class DetailTab(val label: String) {
-    JAVA("Java"), SMALI("Smali"), XREF("Ссылки"), GRAPH("Граф")
+    JAVA("Java"), SMALI("Smali"), DISASM("Дизасм"), XREF("Ссылки"), GRAPH("Граф")
 }
 
 @Composable
