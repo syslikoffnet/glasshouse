@@ -1,0 +1,127 @@
+{
+  "endpoints": [
+    {
+      "scheme": "https",
+      "host": "simplemobiletools.com",
+      "count": 4,
+      "flags": []
+    },
+    {
+      "scheme": "https",
+      "host": "issuetracker.google.com",
+      "count": 3,
+      "flags": []
+    },
+    {
+      "scheme": "https",
+      "host": "play.google.com",
+      "count": 2,
+      "flags": []
+    },
+    {
+      "scheme": "https",
+      "host": "t.me",
+      "count": 1,
+      "flags": []
+    },
+    {
+      "scheme": "https",
+      "host": "www.facebook.com",
+      "count": 1,
+      "flags": []
+    },
+    {
+      "scheme": "https",
+      "host": "www.reddit.com",
+      "count": 1,
+      "flags": []
+    }
+  ],
+  "package": "com.simplemobiletools.calculator",
+  "signature": {
+    "debug": false,
+    "sha256": "A62ADA0D63E2577BC4A5D33A940EF1E850605E45234BF1D274EDC2288B25AB1D",
+    "v2": true,
+    "v3": true
+  },
+  "abis": [],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "evidence": [
+        "activity: com.simplemobiletools.calculator.activities.WidgetConfigureActivity",
+        "activity: com.simplemobiletools.calculator.activities.SettingsActivity",
+        "activity-alias: com.simplemobiletools.calculator.activities.SplashActivity.Grey_black",
+        "activity-alias: com.simplemobiletools.calculator.activities.SplashActivity.Blue_grey",
+        "activity-alias: com.simplemobiletools.calculator.activities.SplashActivity.Brown",
+        "activity-alias: com.simplemobiletools.calculator.activities.SplashActivity.Deep_orange",
+        "activity-alias: com.simplemobiletools.calculator.activities.SplashActivity.Orange",
+        "activity-alias: com.simplemobiletools.calculator.activities.SplashActivity.Amber",
+        "activity-alias: com.simplemobiletools.calculator.activities.SplashActivity.Yellow",
+        "activity-alias: com.simplemobiletools.calculator.activities.SplashActivity.Lime"
+      ],
+      "recommendation": "Для неиспользуемых компонент выставить exported=\"false\" или защитить permission с protectionLevel=signature.",
+      "id": "components.exported",
+      "detail": "Найдено 24 компонент(ов), доступных другим приложениям; из них не-activities: 22.",
+      "title": "Экспортированные компоненты без разрешений"
+    },
+    {
+      "severity": "LOW",
+      "evidence": ["application@allowBackup=true"],
+      "recommendation": "Указать android:allowBackup=\"false\" и/или fullBackupContent.",
+      "id": "manifest.allowBackup",
+      "detail": "allowBackup=\"true\" (по умолчанию) позволяет выгрузить приватные данные через adb backup / облачный бэкап.",
+      "title": "Разрешён бэкап данных приложения"
+    },
+    {
+      "severity": "LOW",
+      "evidence": [],
+      "id": "manifest.minSdkLow",
+      "detail": "Поддержка API ≤22 означает отсутствие современных механизмов платформы и старые библиотеки с известными уязвимостями.",
+      "title": "Очень низкий minSdk (21)"
+    },
+    {
+      "severity": "INFO",
+      "evidence": ["SHA-256: A62ADA0D63E2577BC4A5D33A940EF1E850605E45234BF1D274EDC2288B25AB1D"],
+      "id": "sig.selfSigned",
+      "detail": "Нормально для независимых разработчиков, но не подтверждает личность издателя. Сравнивайте SHA-256 между версиями.",
+      "title": "Самоподписанный сертификат"
+    },
+    {
+      "severity": "INFO",
+      "evidence": ["Детект Frida"],
+      "id": "anti.analysis",
+      "detail": "Пакет использует протекторы/антидебаг. Ожидайте обфускацию строк, шифрование DEX и проверки целостности.",
+      "title": "Признаки защиты от анализа"
+    }
+  ],
+  "targetSdk": 31,
+  "label": "Calculator",
+  "versionName": "5.9.0",
+  "dexCount": 1,
+  "sdks": [
+    {
+      "hits": 65,
+      "name": "Room",
+      "category": "База данных"
+    },
+    {
+      "hits": 31,
+      "name": "Kotlin Coroutines",
+      "category": "Библиотека"
+    },
+    {
+      "hits": 2,
+      "name": "Glide",
+      "category": "Изображения"
+    }
+  ],
+  "secrets": [],
+  "versionCode": 52,
+  "sizeBytes": 6925217,
+  "classCount": 2215,
+  "minSdk": 21,
+  "permissions": [],
+  "verdict": "ЕСТЬ ЗАМЕЧАНИЯ",
+  "riskScore": 84
+}

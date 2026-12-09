@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GLASSHOUSE — прототип 2</title>
+<style>
+/* ============================================================
+   ТОКЕНЫ
+   ============================================================ */
+:root{
+  --bg:#F4F5F7; --surface:#FFFFFF; --surface-2:#FAFBFC; --surface-3:#EEF0F4;
+  --border:#E4E7EC; --border-2:#D3D8E0;
+  --text:#14171C; --text-2:#5A6472; --text-3:#828C9A;
+  --accent:#2F55D4; --accent-weak:rgba(47,85,212,.08); --accent-line:rgba(47,85,212,.28);
+  --crit:#C93B3D; --high:#C2661F; --med:#9A7A15; --low:#1E7F52; --info:#5A6B85;
+  --crit-bg:rgba(201,59,61,.09); --high-bg:rgba(194,102,31,.09); --med-bg:rgba(154,122,21,.1);
+  --low-bg:rgba(30,127,82,.09); --info-bg:rgba(90,107,133,.09);
+  --code-bg:#0F1319; --code-text:#C8D3E4; --code-dim:#5D6B80;
+  --code-kw:#B49BFF; --code-str:#7FC8E8; --code-com:#5C6A80; --code-num:#E8C07D;
+  --radius:10px; --radius-s:7px;
+  --nav-h:58px; --bar-h:52px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+html[data-theme="dark"]{
+  --bg:#0B0D11; --surface:#101319; --surface-2:#151922; --surface-3:#1A1F29;
+  --border:#1F242E; --border-2:#2A313D;
+  --text:#E7EAF0; --text-2:#98A1B2; --text-3:#6B7585;
+  --accent:#6C8EFF; --accent-weak:rgba(108,142,255,.13); --accent-line:rgba(108,142,255,.35);
+  --crit:#F2686A; --high:#F0975B; --med:#E0C05E; --low:#59C48A; --info:#8D9BB2;
+  --crit-bg:rgba(242,104,106,.12); --high-bg:rgba(240,151,91,.12); --med-bg:rgba(224,192,94,.12);
+  --low-bg:rgba(89,196,138,.12); --info-bg:rgba(141,155,178,.12);
+  --code-bg:#080A0E; --code-text:#C6D1E2;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  display:flex;align-items:center;justify-content:center;padding:24px 16px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{display:flex;flex-direction:column;gap:14px;align-items:center}
+
+/* ============================================================
+   УСТРОЙСТВО
+   ============================================================ */
+.device{
+  width:390px;height:844px;border-radius:38px;padding:9px;flex:0 0 auto;
+  background:#1B1F27;border:1px solid #2C323D;
+  box-shadow:0 30px 60px -24px rgba(0,0,0,.55);
+}
+html[data-theme="light"] .device{background:#E8EBF0;border-color:#D6DBE3;box-shadow:0 26px 50px -26px rgba(20,30,60,.35)}
+.screen{
+  position:relative;width:100%;height:100%;border-radius:30px;overflow:hidden;
+  background:var(--bg);display:flex;flex-direction:column;
+}
+
+/* статус-бар */
+.status{
+  height:26px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;font-size:11px;font-weight:600;color:var(--text-2);letter-spacing:.2px;
+}
+.status .right{display:flex;align-items:center;gap:5px}
+.status .dot-live{width:6px;height:6px;border-radius:50%;background:var(--low);display:inline-block}
+
+/* app bar */
+.bar{
+  height:var(--bar-h);flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:0 8px 0 14px;
+  border-bottom:1px solid var(--border);background:var(--bg);
+}
+.bar .t{flex:1;min-width:0}
+.bar h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .s{font-size:11px;color:var(--text-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{
+  width:34px;height:34px;border:0;background:transparent;border-radius:8px;color:var(--text-2);
+  display:grid;place-items:center;cursor:pointer;flex:0 0 auto;
+}
+.iconbtn:hover{background:var(--surface-2);color:var(--text)}
+.iconbtn:active{background:var(--surface-3)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* контент */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+.content::-webkit-scrollbar{width:0}
+
+/* нижняя навигация */
+.nav{
+  height:var(--nav-h);flex:0 0 auto;display:flex;border-top:1px solid var(--border);background:var(--bg);
+  padding-bottom:2px;
+}
+.nav button{
+  flex:1;border:0;background:transparent;color:var(--text-3);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font:inherit;font-size:10px;font-weight:600;letter-spacing:.1px;padding-top:2px;position:relative;
+}
+.nav button svg{width:21px;height:21px}
+.nav button.on{color:var(--accent)}
+.nav button.on::before{
+  content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:26px;height:2px;
+  background:var(--accent);border-radius:0 0 2px 2px;
+}
+
+/* ============================================================
+   БАЗОВЫЕ БЛОКИ
+   ============================================================ */
+.pad{padding:14px 16px}
+.sec{display:flex;align-items:baseline;gap:8px;padding:18px 16px 7px}
+.sec h2{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin:0}
+.sec .n{font-size:10.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.sec .a{margin-left:auto;font-size:11.5px;color:var(--accent);font-weight:600;cursor:pointer}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card + .card{margin-top:10px}
+.card.flat{background:transparent;border:0;border-radius:0}
+
+.row{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);
+  background:transparent;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;
+  font:inherit;color:inherit;cursor:default;
+}
+.row:last-child{border-bottom:0}
+button.row{cursor:pointer}
+button.row:hover{background:var(--surface-2)}
+button.row:active{background:var(--surface-3)}
+.row .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--surface-3);color:var(--text-2)}
+.row .ic svg{width:17px;height:17px}
+.row .txt{flex:1;min-width:0}
+.row .txt .h{font-size:13.5px;font-weight:600;line-height:1.3}
+.row .txt .d{font-size:11.5px;color:var(--text-3);margin-top:2px;line-height:1.35}
+.row .end{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.row .chev{color:var(--text-3);opacity:.8}
+
+.mono{font-family:var(--mono)}
+.muted{color:var(--text-3)}
+.num{font-variant-numeric:tabular-nums}
+
+/* кнопки */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:38px;padding:0 16px;border-radius:var(--radius-s);border:1px solid transparent;
+  background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{filter:brightness(.96)}
+.btn[disabled]{opacity:.45;cursor:default;filter:none}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--border-2)}
+.btn.ghost:hover{background:var(--surface-2);filter:none}
+.btn.quiet{background:var(--surface-3);color:var(--text);border-color:var(--border)}
+.btn.danger{background:transparent;color:var(--crit);border-color:color-mix(in srgb,var(--crit) 40%,transparent)}
+.btn.sm{height:31px;padding:0 12px;font-size:12px;border-radius:6px}
+.btn.block{width:100%}
+.btnrow{display:flex;gap:8px;padding:12px 16px}
+.btnrow .btn{flex:1}
+
+/* поля */
+.field{
+  width:100%;height:38px;padding:0 12px;border-radius:var(--radius-s);
+  border:1px solid var(--border-2);background:var(--surface-2);color:var(--text);
+  font:inherit;font-size:13.5px;outline:none;
+}
+.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak)}
+textarea.field{height:auto;padding:10px 12px;resize:vertical;font-family:var(--mono);font-size:12px;line-height:1.5}
+.field::placeholder{color:var(--text-3)}
+
+/* чипсы и теги */
+.chips{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;height:28px;padding:0 11px;border-radius:7px;border:1px solid var(--border-2);
+  background:transparent;color:var(--text-2);font:inherit;font-size:12px;font-weight:600;
+  display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+}
+.chip:hover{background:var(--surface-2);color:var(--text)}
+.chip.on{background:var(--accent-weak);border-color:var(--accent-line);color:var(--accent)}
+.chip .c{font-size:10.5px;opacity:.7;font-variant-numeric:tabular-nums}
+
+.tag{
+  display:inline-flex;align-items:center;height:19px;padding:0 6px;border-radius:4px;
+  font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+}
+.tag.crit{background:var(--crit-bg);color:var(--crit)}
+.tag.high{background:var(--high-bg);color:var(--high)}
+.tag.med{background:var(--med-bg);color:var(--med)}
+.tag.low{background:var(--low-bg);color:var(--low)}
+.tag.info{background:var(--info-bg);color:var(--info)}
+.tag.plain{background:var(--surface-3);color:var(--text-2);font-weight:600;letter-spacing:0;text-transform:none}
+
+/* сетка статистики */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);margin:0 16px}
+.stats div{padding:10px 8px;text-align:center;border-right:1px solid var(--border)}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.stats span{display:block;font-size:10px;color:var(--text-3);margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+
+/* пакет-хедер */
+.pkg{display:flex;gap:12px;align-items:flex-start;padding:14px 16px}
+.appicon{
+  width:44px;height:44px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+  background:var(--surface-3);border:1px solid var(--border-2);
+  font-size:18px;font-weight:700;color:var(--text-2);
+}
+.pkg h3{font-size:16px;font-weight:650;margin:0;letter-spacing:-.2px}
+.pkg .p{font-size:11.5px;color:var(--text-3);font-family:var(--mono);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkg .m{font-size:11.5px;color:var(--text-2);margin-top:5px;display:flex;gap:8px;flex-wrap:wrap}
+
+/* риск */
+.risk{padding:0 16px 14px}
+.risk .top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.risk .score{font-size:26px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.risk .lbl{font-size:12.5px;font-weight:600}
+.risk .lbl span{display:block;font-weight:400;color:var(--text-3);font-size:11px}
+.track{height:4px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.track i{display:block;height:100%;border-radius:3px;background:var(--low)}
+
+/* находки */
+details.find{border-bottom:1px solid var(--border)}
+details.find:last-child{border-bottom:0}
+details.find summary{
+  list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;
+}
+details.find summary::-webkit-details-marker{display:none}
+details.find summary:hover{background:var(--surface-2)}
+details.find .bar-l{width:3px;border-radius:2px;align-self:stretch;flex:0 0 auto;margin-top:2px}
+details.find .h{font-size:13px;font-weight:600;line-height:1.35}
+details.find .d{font-size:11.5px;color:var(--text-3);margin-top:3px;line-height:1.4}
+details.find .body{padding:0 14px 13px 27px;font-size:12px;color:var(--text-2)}
+details.find .body .lbl{font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin:9px 0 4px}
+details.find .body code{display:block;font-family:var(--mono);font-size:11px;line-height:1.65;color:var(--text);word-break:break-all}
+details.find[open] summary{background:var(--surface-2)}
+
+/* код */
+pre.code{
+  margin:0;background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:11px 12px;
+  overflow:auto;font-family:var(--mono);font-size:11.5px;line-height:1.65;max-height:340px;
+}
+pre.code .ln{color:var(--code-dim);user-select:none;display:inline-block;width:24px;text-align:right;margin-right:10px}
+.k{color:var(--code-kw)}.s{color:var(--code-str)}.cm{color:var(--code-com)}.n2{color:var(--code-num)}
+
+/* строки-дерево файлов */
+details.tree > summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border-bottom:1px solid var(--border);font-size:13px;
+}
+details.tree > summary::-webkit-details-marker{display:none}
+details.tree > summary:hover{background:var(--surface-2)}
+details.tree[open] > summary .tw{transform:rotate(90deg)}
+.tw{transition:transform .15s;color:var(--text-3);display:inline-flex}
+details.tree .inner{padding-left:14px;border-bottom:1px solid var(--border)}
+
+/* переключатель */
+.switch{width:40px;height:23px;border-radius:20px;background:var(--surface-3);border:1px solid var(--border-2);position:relative;cursor:pointer;flex:0 0 auto}
+.switch i{position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--text-3);transition:.16s}
+.switch.on{background:var(--accent);border-color:var(--accent)}
+.switch.on i{left:19px;background:#fff}
+
+/* сегменты */
+.seg{display:flex;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px}
+.seg button{
+  flex:1;height:28px;border:0;border-radius:6px;background:transparent;color:var(--text-2);
+  font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+/* этапы сборки */
+.steps{display:flex;flex-direction:column}
+.step{display:flex;gap:11px;padding:11px 14px;border-bottom:1px solid var(--border);align-items:flex-start}
+.step:last-child{border-bottom:0}
+.step .bullet{
+  width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border-2);flex:0 0 auto;
+  display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--text-3);margin-top:1px;
+}
+.step.done .bullet{background:var(--low-bg);border-color:color-mix(in srgb,var(--low) 50%,transparent);color:var(--low)}
+.step.active .bullet{border-color:var(--accent);color:var(--accent);border-style:dashed;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.step .h{font-size:12.5px;font-weight:600}
+.step .d{font-size:11px;color:var(--text-3);margin-top:2px;font-family:var(--mono)}
+.step.pending .h{color:var(--text-3)}
+
+/* лог */
+.log{
+  background:var(--code-bg);color:#9FB0C7;border-radius:8px;padding:10px 12px;margin:0 14px 12px;
+  font-family:var(--mono);font-size:10.5px;line-height:1.7;max-height:150px;overflow:auto;white-space:pre-wrap;
+}
+.log b{color:#DCE6F5;font-weight:600}
+.log .ok{color:#66C996}
+.log .warn{color:#E0BE6B}
+
+/* прогресс задачи */
+.task{padding:12px 14px;border-bottom:1px solid var(--border)}
+.task:last-child{border-bottom:0}
+.task .top{display:flex;align-items:center;gap:8px}
+.task .h{font-size:12.5px;font-weight:600;flex:1}
+.task .pct{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.task .track{margin-top:8px;height:3px}
+.task .foot{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:var(--text-3)}
+.task .foot .btn{padding:0 8px;height:24px;font-size:11px}
+
+/* таблица kv */
+.kv{display:flex;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:12.5px}
+.kv:last-child{border-bottom:0}
+.kv b{flex:0 0 44%;font-weight:500;color:var(--text-3)}
+.kv span{flex:1;text-align:right;font-family:var(--mono);font-size:11.5px;word-break:break-all}
+.kv span.plain{font-family:inherit;font-size:12.5px}
+
+/* пустое состояние */
+.empty{text-align:center;padding:34px 24px;color:var(--text-3);font-size:12.5px;line-height:1.6}
+.empty svg{width:26px;height:26px;opacity:.5;margin-bottom:8px}
+
+/* тост */
+.toast{
+  position:absolute;left:14px;right:14px;bottom:calc(var(--nav-h) + 12px);z-index:30;
+  background:var(--surface-3);border:1px solid var(--border-2);color:var(--text);
+  border-radius:9px;padding:10px 13px;font-size:12.5px;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);
+  opacity:0;transform:translateY(6px);transition:.18s;pointer-events:none;
+}
+.toast.on{opacity:1;transform:none}
+
+/* панель вне телефона */
+.outside{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:390px}
+.outside .lbl{font-size:11px;color:var(--text-3);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+.themebtn{
+  width:30px;height:30px;border-radius:7px;border:1px solid var(--border-2);background:transparent;
+  color:var(--text-3);display:grid;place-items:center;cursor:pointer;
+}
+.themebtn.on{border-color:var(--accent-line);background:var(--accent-weak);color:var(--accent)}
+.hint{font-size:11px;color:var(--text-3);text-align:center;max-width:390px;line-height:1.5}
+
+/* экраны */
+.screen-body{display:none}
+.screen-body.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* маленькие экраны — на весь размер */
+@media (max-width:520px){
+  body{padding:0;align-items:stretch}
+  .wrap{gap:0;width:100%;height:100%}
+  .device{width:100%;height:100%;border-radius:0;border:0;padding:0;box-shadow:none;background:var(--bg)}
+  .screen{border-radius:0;height:100%}
+  .outside,.hint{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= SVG-ИКОНКИ ================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M9.5 20v-5.5h5V20"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.4-3 7-7 8.5-4-1.5-7-4.1-7-8.5V6z"/><path d="M9.3 11.8 11.4 14l3.5-3.7"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 8 4.8 12 9 16"/><path d="M15 8l4.2 4L15 16"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.5 4.5a4.2 4.2 0 0 1 5.3 5.3l-8.6 8.6a2.3 2.3 0 0 1-3.3-3.3z"/><path d="M5 19l2.5-2.5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5.5 8.5 12 15 18.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 6.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 4H7a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V8z"/><path d="M14 4v4h4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h3.2l1.6 2H18.5A1.5 1.5 0 0 1 20 9.5v8A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8.5" cy="15.5" r="3.5"/><path d="M11 13 19 5"/><path d="M16.5 7.5 19 10"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5V9h-4.5"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 4 7.5 20M16.5 4 15 20M4.5 9h15M3.8 15h15"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M14.5 6.5 17.5 9.5"/><path d="M5 19l1-4 8.5-8.5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M8.5 7.5 12 4l3.5 3.5"/><path d="M5.5 14v5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4 20 8l-8 4-8-4z"/><path d="M4 12.5 12 16.5l8-4"/><path d="M4 16.8 12 20.8l8-4"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7 10l2.5 2L7 14"/><path d="M11.5 14.5h5"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="M12 3.8 19.5 8v8L12 20.2 4.5 16V8z"/><path d="M4.5 8 12 12.2 19.5 8"/><path d="M12 12.2v8"/></symbol>
+  <symbol id="i-diff" viewBox="0 0 24 24"><path d="M4 7h10.5L11.5 4"/><path d="M20 17H9.5l3 3"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 4v4M15 4v4"/><path d="M6.5 8h11v3a5.5 5.5 0 0 1-11 0z"/><path d="M12 16.5V20"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 4a8 8 0 0 1 0 16" fill="currentColor" stroke="none" opacity=".25"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5 20 19H4z"/><path d="M12 9.5v4M12 16.2v.1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8.2v.1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M4.9 7.5l1.7 1M17.4 15.5l1.7 1M4.9 16.5l1.7-1M17.4 8.5l1.7-1"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4.5 5.5V9H8"/><path d="M12 8.5V12l2.6 1.6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M8.5 10.5 12 14l3.5-3.5"/><path d="M5 17.5V19h14v-1.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 4v3M14 4v3M10 17v3M14 17v3M4 10h3M4 14h3M17 10h3M17 14h3"/></symbol>
+</svg>
+
+<div class="wrap">
+
+  <div class="device">
+    <div class="screen">
+
+      <div class="status">
+        <span>9:41</span>
+        <span class="right"><span class="dot-live"></span>офлайн<span style="opacity:.5">·</span>87%</span>
+      </div>
+
+      <div class="bar">
+        <button class="iconbtn" id="backBtn" onclick="back()" style="display:none"><svg class="i"><use href="#i-back"/></svg></button>
+        <div class="t">
+          <h1 id="barTitle">Обзор</h1>
+          <div class="s" id="barSub">Calculator · 5.9.0 (52)</div>
+        </div>
+        <button class="iconbtn" onclick="toast('Поиск по пакету: классы, методы, строки')"><svg class="i"><use href="#i-search"/></svg></button>
+        <button class="iconbtn" onclick="go('more')"><svg class="i"><use href="#i-more"/></svg></button>
+      </div>
+
+      <div class="content" id="content">
+
+        <!-- ================= ОБЗОР ================= -->
+        <section class="screen-body on" id="s-home">
+
+          <div class="pkg">
+            <div class="appicon">C</div>
+            <div style="flex:1;min-width:0">
+              <h3>Calculator</h3>
+              <div class="p">com.simplemobiletools.calculator</div>
+              <div class="m">
+                <span>5.9.0 (52)</span><span class="muted">·</span><span>6,6 МБ</span>
+                <span class="muted">·</span><span>min 21 / target 31</span>
+              </div>
+            </div>
+            <button class="iconbtn" onclick="toast('Пакет закрыт')"><svg class="i"><use href="#i-x"/></svg></button>
+          </div>
+
+          <div class="stats">
+            <div><b>2 986</b><span>классов</span></div>
+            <div><b>1</b><span>dex</span></div>
+            <div><b>0</b><span>.so</span></div>
+            <div><b>6</b><span>хостов</span></div>
+          </div>
+
+          <div class="risk" style="padding-top:14px">
+            <div class="top">
+              <div class="score" style="color:var(--low)">84</div>
+              <div class="lbl">Есть замечания
+                <span>5 находок · ни одной критичной</span>
+              </div>
+              <span class="tag low" style="margin-left:auto">низкий риск</span>
+            </div>
+            <div class="track"><i style="width:84%"></i></div>
+          </div>
+
+          <div class="btnrow" style="padding-top:0">
+            <button class="btn" onclick="go('intel')"><svg class="i" style="width:17px;height:17px"><use href="#i-shield"/></svg>Открыть отчёт</button>
+            <button class="btn ghost" onclick="go('studio')"><svg class="i" style="width:17px;height:17px"><use href="#i-code"/></svg>Код</button>
+          </div>
+
+          <div class="sec"><h2>Задачи</h2><span class="n">2</span><span class="a" onclick="toast('Очередь задач')">все</span></div>
+          <div class="card">
+            <div class="task">
+              <div class="top">
+                <span class="h">Декомпиляция всего пакета</span>
+                <span class="pct">62%</span>
+              </div>
+              <div class="track"><i style="width:62%;background:var(--accent);transition:width .4s"></i></div>
+              <div class="foot">
+                <span class="mono">1 851 / 2 986 классов</span>
+                <span style="margin-left:auto">ещё ~1 мин 10 с</span>
+                <button class="btn ghost sm" onclick="toast('Задача остановлена')"><svg class="i" style="width:13px;height:13px"><use href="#i-stop"/></svg></button>
+              </div>
+            </div>
+            <div class="task">
+              <div class="top">
+                <span class="h">Анализ безопасности</span>
+                <span class="pct" style="color:var(--low)">готово</span>
+              </div>
+              <div class="track"><i style="width:100%"></i></div>
+              <div class="foot"><span class="mono">1,6 с · 5 находок</span><span style="margin-left:auto">сегодня, 14:02</span></div>
+            </div>
+          </div>
+
+          <div class="sec"><h2>Быстрый доступ</h2></div>
+          <div class="card">
+            <button class="row" onclick="go('manifest')">
+              <span class="ic"><svg class="i"><use href="#i-file"/></svg></span>
+              <span class="txt"><span class="h">Манифест</span><span class="d">XML после декодирования, 118 строк</span></span>
+              <span class="end"><svg class="i chev" style="width:16px;height:16px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('strings')">
+              <span class="ic"><svg class="i"><use href="#i-edit"/></svg></span>
+              <span class="txt"><span class="h">Строки и ресурсы</span><span class="d">412 строк · есть русский</span></span>
+              <span class="end"><svg class="i chev" style="width:16px;height:16px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('files')">
+              <span class="ic"><svg class="i"><use href="#i-layers"/></svg></span>
+              <span class="txt"><span class="h">Файлы пакета</span><span class="d">1 613 записей</span></span>
+              <span class="end"><svg class="i chev" style="width:16px;height:16px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('build')">
+              <span class="ic"><svg class="i"><use href="#i-package"/></svg></span>
+              <span class="txt"><span class="h">Пересборка и подпись</span><span class="d">apktool → zipalign → apksigner</span></span>
+              <span class="end"><svg class="i chev" style="width:16px;height:16px"><use href="#i-chev"/></svg></span>
+            </button>
+          </div>
+
+          <div class="sec"><h2>Недавние</h2><span class="a" onclick="toast('История задач')">история</span></div>
+          <div class="card">
+            <button class="row" onclick="toast('f-droid · 16 ноя, 09:12')">
+              <span class="ic" style="background:var(--surface-3);font-weight:700;font-size:12px;color:var(--text-2)">F</span>
+              <span class="txt"><span class="h">F-Droid</span><span class="d">org.fdroid.fdroid · 16 ноя</span></span>
+              <span class="end"><span class="tag low">92</span></span>
+            </button>
+            <button class="row" onclick="toast('Telegram · 14 ноя, 21:40')">
+              <span class="ic" style="background:var(--surface-3);font-weight:700;font-size:12px;color:var(--text-2)">T</span>
+              <span class="txt"><span class="h">Telegram</span><span class="d">org.telegram.messenger · 14 ноя</span></span>
+              <span class="end"><span class="tag med">67</span></span>
+            </button>
+          </div>
+
+          <div class="btnrow" style="margin-top:12px">
+            <button class="btn ghost block" onclick="toast('Открываю выбор файла')">
+              <svg class="i" style="width:16px;height:16px"><use href="#i-plus"/></svg>Открыть другой пакет
+            </button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= АНАЛИЗ ================= -->
+        <section class="screen-body" id="s-intel">
+
+          <div class="chips" style="padding-top:12px">
+            <button class="chip on" onclick="scrollToId('intel-findings',this)">Находки <span class="c">5</span></button>
+            <button class="chip" onclick="scrollToId('intel-perms',this)">Разрешения <span class="c">0</span></button>
+            <button class="chip" onclick="scrollToId('intel-net',this)">Сеть <span class="c">6</span></button>
+            <button class="chip" onclick="scrollToId('intel-sdk',this)">SDK <span class="c">3</span></button>
+            <button class="chip" onclick="go('sign')">Подпись</button>
+          </div>
+
+          <div class="card" style="margin:0 16px">
+            <div class="kv"><b>Пакет</b><span>com.simplemobiletools.calculator</span></div>
+            <div class="kv"><b>Версия</b><span>5.9.0 (52)</span></div>
+            <div class="kv"><b>SDK</b><span>min 21 · target 31 · compile 31</span></div>
+            <div class="kv"><b>Размер / dex</b><span>6,6 МБ · 1 файл</span></div>
+            <div class="kv"><b>Классов (оценка)</b><span>2 986</span></div>
+            <div class="kv"><b>Нативные библиотеки</b><span>нет</span></div>
+            <div class="kv"><b>Подпись</b><span>v2 + v3 · CN=FDroid</span></div>
+            <div class="kv"><b>Время анализа</b><span>1 613 мс</span></div>
+          </div>
+
+          <div class="sec" id="intel-findings"><h2>Находки</h2><span class="n">5</span><span class="a" onclick="toast('Экспорт отчёта: MD + JSON')">экспорт</span></div>
+          <div class="card">
+
+            <details class="find">
+              <summary>
+                <span class="bar-l" style="background:var(--med)"></span>
+                <span style="flex:1">
+                  <span class="h">Экспортированные компоненты без разрешений</span>
+                  <span class="d">5 компонентов доступны другим приложениям, все — activity</span>
+                </span>
+                <span class="tag med">med</span>
+              </summary>
+              <div class="body">
+                <div class="lbl">Где</div>
+                <code>application/activity@exported=true</code>
+                <div class="lbl">Компоненты</div>
+                <code>…activities.WidgetConfigureActivity</code>
+                <code>…activities.SettingsActivity</code>
+                <code>…activities.AboutActivity</code>
+                <div class="lbl">Что делать</div>
+                Поставить <span class="mono">exported="false"</span> у неиспользуемых или защитить
+                <span class="mono">permission</span> с уровнем signature.
+              </div>
+            </details>
+
+            <details class="find">
+              <summary>
+                <span class="bar-l" style="background:var(--low)"></span>
+                <span style="flex:1">
+                  <span class="h">Разрешён бэкап данных</span>
+                  <span class="d">allowBackup=&quot;true&quot; — данные выгружаются через adb backup</span>
+                </span>
+                <span class="tag low">low</span>
+              </summary>
+              <div class="body">
+                <div class="lbl">Доказательство</div>
+                <code>application@allowBackup=true</code>
+                <div class="lbl">Что делать</div>
+                <span class="mono">android:allowBackup="false"</span> или правила
+                <span class="mono">fullBackupContent</span>.
+              </div>
+            </details>
+
+            <details class="find">
+              <summary>
+                <span class="bar-l" style="background:var(--low)"></span>
+                <span style="flex:1">
+                  <span class="h">Низкий minSdk — 21</span>
+                  <span class="d">API ≤ 22: старые библиотеки и отсутствие части защит платформы</span>
+                </span>
+                <span class="tag low">low</span>
+              </summary>
+              <div class="body">
+                <div class="lbl">Доказательство</div>
+                <code>uses-sdk@minSdkVersion=21</code>
+              </div>
+            </details>
+
+            <details class="find">
+              <summary>
+                <span class="bar-l" style="background:var(--info)"></span>
+                <span style="flex:1">
+                  <span class="h">Самоподписанный сертификат</span>
+                  <span class="d">Обычно для независимых сборок; сравнивайте отпечаток между версиями</span>
+                </span>
+                <span class="tag info">info</span>
+              </summary>
+              <div class="body">
+                <div class="lbl">Отпечаток</div>
+                <code>SHA-256 A6:2A:DA:0D:63:E2:57:7B:…:8B:25:AB:1D</code>
+                <div class="lbl">Кем выдан</div>
+                <code>CN=FDroid, OU=FDroid, O=fdroid.org</code>
+              </div>
+            </details>
+
+            <details class="find">
+              <summary>
+                <span class="bar-l" style="background:var(--info)"></span>
+                <span style="flex:1">
+                  <span class="h">Признаки защиты от анализа</span>
+                  <span class="d">Строка frida в dex — обычно анти-отладка в библиотеке</span>
+                </span>
+                <span class="tag info">info</span>
+              </summary>
+              <div class="body">
+                <div class="lbl">Найдено</div>
+                <code>frida</code>
+                <div class="lbl">Как читать</div>
+                Не признак вредоносности: часто остаётся в проверках root/отладчика.
+              </div>
+            </details>
+
+          </div>
+
+          <div class="sec" id="intel-perms"><h2>Разрешения</h2><span class="n">0</span></div>
+          <div class="card">
+            <div class="row">
+              <span class="ic" style="background:var(--low-bg);color:var(--low)"><svg class="i"><use href="#i-lock"/></svg></span>
+              <span class="txt">
+                <span class="h">Разрешений не запрашивает</span>
+                <span class="d">В манифесте нет ни одного uses-permission — это нормально для калькулятора</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="sec" id="intel-net"><h2>Сетевые адреса</h2><span class="n">6</span></div>
+          <div class="card">
+            <div class="kv"><b>simplemobiletools.com</b><span>https · 4</span></div>
+            <div class="kv"><b>issuetracker.google.com</b><span>https · 3</span></div>
+            <div class="kv"><b>play.google.com</b><span>https · 2</span></div>
+            <div class="kv"><b>t.me</b><span>https · 1</span></div>
+            <div class="kv"><b>www.facebook.com</b><span>https · 1</span></div>
+            <div class="kv"><b>www.reddit.com</b><span>https · 1</span></div>
+          </div>
+
+          <div class="sec" id="intel-sdk"><h2>Сторонние SDK</h2><span class="n">3</span></div>
+          <div class="card">
+            <div class="row">
+              <span class="txt"><span class="h">Room</span><span class="d">База данных · androidx.room</span></span>
+              <span class="end">65</span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Kotlin Coroutines</span><span class="d">Асинхронность · kotlinx.coroutines</span></span>
+              <span class="end">31</span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Glide</span><span class="d">Загрузка изображений</span></span>
+              <span class="end">2</span>
+            </div>
+          </div>
+
+          <div class="btnrow">
+            <button class="btn ghost" onclick="go('sign')">Подпись</button>
+            <button class="btn" onclick="toast('Отчёт: Markdown и JSON в папку reports')"><svg class="i" style="width:16px;height:16px"><use href="#i-share"/></svg>Экспорт</button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= КОД: КЛАССЫ ================= -->
+        <section class="screen-body" id="s-studio">
+          <div class="pad" style="padding-bottom:6px">
+            <input class="field" id="classSearch" placeholder="Поиск класса или метода" oninput="renderClasses()">
+          </div>
+          <div class="chips" style="padding-top:4px">
+            <button class="chip on" data-f="all" onclick="setClassFilter(this)">Все <span class="c">2 986</span></button>
+            <button class="chip" data-f="activity" onclick="setClassFilter(this)">Activity <span class="c">28</span></button>
+            <button class="chip" data-f="service" onclick="setClassFilter(this)">Service <span class="c">6</span></button>
+            <button class="chip" data-f="lib" onclick="setClassFilter(this)">Библиотеки</button>
+            <button class="chip" onclick="go('search')">Поиск по коду</button>
+          </div>
+          <div class="sec" style="padding-top:10px"><h2>Классы</h2><span class="n" id="classCount">показано 0</span></div>
+          <div class="card" id="classList"></div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= КОД: КЛАСС ================= -->
+        <section class="screen-body" id="s-detail">
+          <div class="pad" style="padding-bottom:4px">
+            <div class="mono" style="font-size:12px;font-weight:600;word-break:break-all" id="detailName">com.simplemobiletools.calculator.activities.MainActivity</div>
+            <div class="muted" style="font-size:11.5px;margin-top:4px">JADX 1.5.6 · декомпилировано за 412 мс · 39 строк</div>
+          </div>
+          <div class="chips">
+            <button class="chip on" onclick="setEngine(this)">JADX</button>
+            <button class="chip" onclick="setEngine(this)">CFR</button>
+            <button class="chip" onclick="setEngine(this)">Procyon</button>
+            <button class="chip" onclick="setEngine(this)">Fernflower</button>
+          </div>
+          <div class="chips" style="padding-top:0">
+            <button class="chip on" onclick="setCodeTab(this,'java')">Java</button>
+            <button class="chip" onclick="setCodeTab(this,'smali')">Smali</button>
+            <button class="chip" onclick="setCodeTab(this,'xref')">Ссылки <span class="c">5</span></button>
+            <button class="chip" onclick="setCodeTab(this,'graph')">Граф</button>
+          </div>
+
+          <div id="code-java" style="padding:6px 16px 0">
+<pre class="code"><span class="ln">1</span><span class="k">package</span> com.simplemobiletools.calculator.activities;
+<span class="ln">2</span>
+<span class="ln">3</span><span class="k">import</span> android.os.Bundle;
+<span class="ln">4</span><span class="k">import</span> androidx.appcompat.app.AppCompatActivity;
+<span class="ln">5</span>
+<span class="ln">6</span><span class="k">public final class</span> MainActivity <span class="k">extends</span> AppCompatActivity {
+<span class="ln">7</span>    <span class="k">private</span> Calculator calc;
+<span class="ln">8</span>
+<span class="ln">9</span>    <span class="cm">@Override</span>
+<span class="ln">10</span>    <span class="k">protected void</span> onCreate(Bundle b) {
+<span class="ln">11</span>        <span class="k">super</span>.onCreate(b);
+<span class="ln">12</span>        setContentView(R.layout.activity_main);
+<span class="ln">13</span>        <span class="k">this</span>.calc = <span class="k">new</span> Calculator(<span class="k">this</span>);
+<span class="ln">14</span>        <span class="k">if</span> (b != <span class="k">null</span>) <span class="k">this</span>.calc.restore(b);
+<span class="ln">15</span>    }
+<span class="ln">16</span>
+<span class="ln">17</span>    <span class="cm">// обработчик клавиш, см. MainActivity$a</span>
+<span class="ln">18</span>    <span class="k">public void</span> onKey(View v) { <span class="cm">/* … */</span> }
+<span class="ln">19</span>}</pre>
+          </div>
+
+          <div id="code-smali" style="padding:6px 16px 0;display:none">
+<pre class="code"><span class="ln">1</span><span class="k">.class</span> public final Lcom/simplemobiletools/calculator/activities/MainActivity;
+<span class="ln">2</span><span class="k">.super</span> Landroidx/appcompat/app/AppCompatActivity;
+<span class="ln">3</span><span class="k">.source</span> <span class="s">"MainActivity.kt"</span>
+<span class="ln">4</span>
+<span class="ln">5</span><span class="k">.field</span> private calc:Lcom/simplemobiletools/calculator/Calculator;
+<span class="ln">6</span>
+<span class="ln">7</span><span class="k">.method</span> protected onCreate(Landroid/os/Bundle;)V
+<span class="ln">8</span>    <span class="k">.registers</span> 3
+<span class="ln">9</span>    invoke-super {p0, p1}, Landroidx/appcompat/app/AppCompatActivity;->onCreate(Landroid/os/Bundle;)V
+<span class="ln">10</span>    <span class="k">const</span> v0, <span class="n2">0x7f0b001c</span>
+<span class="ln">11</span>    invoke-virtual {p0, v0}, MainActivity;->setContentView(I)V
+<span class="ln">12</span>    <span class="k">new-instance</span> v0, Lcom/simplemobiletools/calculator/Calculator;
+<span class="ln">13</span>    invoke-direct {v0, p0}, Lcom/simplemobiletools/calculator/Calculator;->&lt;init&gt;(Landroid/content/Context;)V
+<span class="ln">14</span>    iput-object v0, p0, MainActivity;->calc:Lcom/simplemobiletools/calculator/Calculator;
+<span class="ln">15</span>    <span class="k">return-void</span>
+<span class="ln">16</span><span class="k">.end method</span></pre>
+          </div>
+
+          <div id="code-xref" style="display:none">
+            <div class="card" style="margin:6px 16px 0">
+              <button class="row" onclick="toast('Перейти к MainActivity$b')">
+                <span class="txt"><span class="h mono" style="font-size:12px">MainActivity$b</span><span class="d">вызывает onCreate(Bundle)</span></span>
+                <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+              </button>
+              <button class="row" onclick="toast('Перейти к SplashActivity')">
+                <span class="txt"><span class="h mono" style="font-size:12px">SplashActivity</span><span class="d">запускает интентом</span></span>
+                <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+              </button>
+              <div class="row">
+                <span class="txt"><span class="h mono" style="font-size:12px">AndroidManifest.xml</span><span class="d">объявлена как launcher activity</span></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="code-graph" style="display:none">
+            <div class="card" style="margin:6px 16px 0">
+              <div class="row"><span class="txt"><span class="h">25 узлов · 23 ребра</span><span class="d">глубина 2, внешние помечены ⌁</span></span></div>
+              <div class="pad" style="padding-top:6px">
+                <div class="mono" style="font-size:11.5px;line-height:2.05">
+                  <div>● MainActivity.onCreate(Bundle)</div>
+                  <div style="padding-left:14px">● Calculator.&lt;init&gt;(Context)</div>
+                  <div style="padding-left:28px;color:var(--info)">⌁ AppCompatActivity.onCreate</div>
+                  <div style="padding-left:14px">● MainActivity.onKey(View)</div>
+                  <div style="padding-left:28px;color:var(--info)">⌁ View.OnClickListener</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="btnrow">
+            <button class="btn ghost" onclick="toast('Скопировано в буфер')"><svg class="i" style="width:16px;height:16px"><use href="#i-copy"/></svg>Копировать</button>
+            <button class="btn" onclick="go('patch')"><svg class="i" style="width:16px;height:16px"><use href="#i-edit"/></svg>Патчить</button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= ПОИСК ================= -->
+        <section class="screen-body" id="s-search">
+          <div class="pad" style="padding-bottom:4px">
+            <input class="field" value="https://" placeholder="Строка, метод, класс или regex">
+          </div>
+          <div class="chips">
+            <button class="chip on" onclick="this.classList.toggle('on')">строки</button>
+            <button class="chip on" onclick="this.classList.toggle('on')">методы</button>
+            <button class="chip on" onclick="this.classList.toggle('on')">поля</button>
+            <button class="chip" onclick="this.classList.toggle('on')">regex</button>
+            <button class="chip" onclick="this.classList.toggle('on')">Aa</button>
+          </div>
+          <div class="sec" style="padding-top:6px"><h2>Результаты</h2><span class="n">812 · 640 мс</span></div>
+          <div class="card">
+            <button class="row" onclick="go('detail')">
+              <span class="tag plain">S</span>
+              <span class="txt"><span class="h mono" style="font-size:11.5px">com.simplemobiletools.calculator.App</span>
+                <span class="d mono" style="font-size:11px">https://simplemobiletools.com/privacy</span></span>
+            </button>
+            <button class="row" onclick="go('detail')">
+              <span class="tag plain">S</span>
+              <span class="txt"><span class="h mono" style="font-size:11.5px">okhttp3.internal.Util</span>
+                <span class="d mono" style="font-size:11px">https://issuetracker.google.com/issues/new</span></span>
+            </button>
+            <button class="row" onclick="go('detail')">
+              <span class="tag plain">M</span>
+              <span class="txt"><span class="h mono" style="font-size:11.5px">io.reactivex.Observable</span>
+                <span class="d">объявление метода subscribeOn(Scheduler)</span></span>
+            </button>
+            <button class="row" onclick="go('detail')">
+              <span class="tag plain">C</span>
+              <span class="txt"><span class="h mono" style="font-size:11.5px">…activities.SettingsActivity</span>
+                <span class="d">объявление класса</span></span>
+            </button>
+          </div>
+          <div class="hint" style="padding:14px 16px;text-align:left;max-width:none;color:var(--text-3);font-size:11.5px">
+            Поиск идёт по всем dex-файлам пакета. Для 2 986 классов — 0,6 с на устройстве.
+          </div>
+        </section>
+
+        <!-- ================= ИНСТРУМЕНТЫ ================= -->
+        <section class="screen-body" id="s-tools">
+          <div class="sec" style="padding-top:14px"><h2>Пакет</h2></div>
+          <div class="card">
+            <button class="row" onclick="go('manifest')">
+              <span class="ic"><svg class="i"><use href="#i-file"/></svg></span>
+              <span class="txt"><span class="h">Манифест</span><span class="d">Просмотр, поиск, экспорт в JSON</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('strings')">
+              <span class="ic"><svg class="i"><use href="#i-edit"/></svg></span>
+              <span class="txt"><span class="h">Строки и ресурсы</span><span class="d">Правка текста, локали, пересборка</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('files')">
+              <span class="ic"><svg class="i"><use href="#i-layers"/></svg></span>
+              <span class="txt"><span class="h">Файлы пакета</span><span class="d">Дерево zip, извлечение, размеры</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('native')">
+              <span class="ic"><svg class="i"><use href="#i-chip"/></svg></span>
+              <span class="txt"><span class="h">Нативные библиотеки</span><span class="d">.so, архитектуры, дизассемблер</span></span>
+              <span class="end"><span class="tag plain">0</span><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+          </div>
+
+          <div class="sec"><h2>Сборка</h2></div>
+          <div class="card">
+            <button class="row" onclick="go('build')">
+              <span class="ic"><svg class="i"><use href="#i-package"/></svg></span>
+              <span class="txt"><span class="h">Пересборка и подпись</span><span class="d">Пошагово: smali → apk → zipalign → sign</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('keystore')">
+              <span class="ic"><svg class="i"><use href="#i-key"/></svg></span>
+              <span class="txt"><span class="h">Ключи и сертификаты</span><span class="d">2 ключа в хранилище</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('patch')">
+              <span class="ic"><svg class="i"><use href="#i-terminal"/></svg></span>
+              <span class="txt"><span class="h">Патч smali</span><span class="d">Правка инструкций и повторная сборка</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+          </div>
+
+          <div class="sec"><h2>Сравнение и связь</h2></div>
+          <div class="card">
+            <button class="row" onclick="go('diff')">
+              <span class="ic"><svg class="i"><use href="#i-diff"/></svg></span>
+              <span class="txt"><span class="h">Сравнить сборки</span><span class="d">Сертификат, разрешения, классы</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('mcp')">
+              <span class="ic"><svg class="i"><use href="#i-plug"/></svg></span>
+              <span class="txt"><span class="h">MCP-сервер</span><span class="d">Доступ для AI-клиента, только localhost</span></span>
+              <span class="end"><span class="tag low">выкл</span><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('sign')">
+              <span class="ic"><svg class="i"><use href="#i-shield"/></svg></span>
+              <span class="txt"><span class="h">Подпись пакета</span><span class="d">v1/v2/v3, отпечаток, срок</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+          </div>
+
+          <div class="sec"><h2>Утилиты</h2></div>
+          <div class="card">
+            <button class="row" onclick="go('hash')">
+              <span class="ic"><svg class="i"><use href="#i-hash"/></svg></span>
+              <span class="txt"><span class="h">Хеши</span><span class="d">SHA-256, SHA-1, CRC32 файла или текста</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="toast('Выберите .dex или .jar')">
+              <span class="ic"><svg class="i"><use href="#i-code"/></svg></span>
+              <span class="txt"><span class="h">DEX ↔ JAR</span><span class="d">Конвертация в обе стороны</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="toast('Распаковка XAPK/APKS: база + split-ы')">
+              <span class="ic"><svg class="i"><use href="#i-package"/></svg></span>
+              <span class="txt"><span class="h">Распаковать XAPK / APKS</span><span class="d">База и split-конфиги в один пакет</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= МАНИФЕСТ ================= -->
+        <section class="screen-body" id="s-manifest">
+          <div class="pad" style="padding-bottom:4px">
+            <input class="field" placeholder="Поиск по манифесту" oninput="filterManifest(this.value)">
+          </div>
+          <div class="chips">
+            <button class="chip on" id="mfDecoded" onclick="setManifestView(true)">Декодированный</button>
+            <button class="chip" id="mfRaw" onclick="setManifestView(false)">Бинарный</button>
+            <button class="chip" onclick="toast('Скопировано')">Копировать</button>
+            <button class="chip" onclick="toast('Экспорт AndroidManifest.json')">JSON</button>
+          </div>
+          <div style="padding:6px 16px 0">
+<pre class="code" id="manifestCode"><span class="ln">1</span><span class="k">&lt;manifest</span> xmlns:android=<span class="s">"http://schemas.android.com/apk/res/android"</span>
+<span class="ln">2</span>    package=<span class="s">"com.simplemobiletools.calculator"</span>
+<span class="ln">3</span>    android:versionCode=<span class="s">"52"</span>
+<span class="ln">4</span>    android:versionName=<span class="s">"5.9.0"</span><span class="k">&gt;</span>
+<span class="ln">5</span>
+<span class="ln">6</span>    <span class="k">&lt;uses-sdk</span> android:minSdkVersion=<span class="s">"21"</span>
+<span class="ln">7</span>        android:targetSdkVersion=<span class="s">"31"</span> <span class="k">/&gt;</span>
+<span class="ln">8</span>
+<span class="ln">9</span>    <span class="k">&lt;application</span>
+<span class="ln">10</span>        android:name=<span class="s">".App"</span>
+<span class="ln">11</span>        android:allowBackup=<span class="s">"true"</span>
+<span class="ln">12</span>        android:icon=<span class="s">"@mipmap/ic_launcher"</span>
+<span class="ln">13</span>        android:label=<span class="s">"@string/app_name"</span><span class="k">&gt;</span>
+<span class="ln">14</span>
+<span class="ln">15</span>        <span class="k">&lt;activity</span> android:name=<span class="s">".activities.SplashActivity"</span>
+<span class="ln">16</span>            android:exported=<span class="s">"true"</span><span class="k">&gt;</span>
+<span class="ln">17</span>            <span class="k">&lt;intent-filter&gt;</span>
+<span class="ln">18</span>                <span class="k">&lt;action</span> android:name=<span class="s">"android.intent.action.MAIN"</span> <span class="k">/&gt;</span>
+<span class="ln">19</span>                <span class="k">&lt;category</span> android:name=<span class="s">"android.intent.category.LAUNCHER"</span> <span class="k">/&gt;</span>
+<span class="ln">20</span>            <span class="k">&lt;/intent-filter&gt;</span>
+<span class="ln">21</span>        <span class="k">&lt;/activity&gt;</span>
+<span class="ln">22</span>
+<span class="ln">23</span>        <span class="k">&lt;activity</span> android:name=<span class="s">".activities.SettingsActivity"</span>
+<span class="ln">24</span>            android:exported=<span class="s">"true"</span> <span class="k">/&gt;</span>
+<span class="ln">25</span>
+<span class="ln">26</span>        <span class="cm">&lt;!-- ещё 26 activity, 6 service, 4 receiver --&gt;</span>
+<span class="ln">27</span>    <span class="k">&lt;/application&gt;</span>
+<span class="ln">28</span><span class="k">&lt;/manifest&gt;</span></pre>
+          </div>
+          <div class="card" style="margin:12px 16px 0">
+            <div class="kv"><b>Компоненты</b><span>28 activity · 6 service · 4 receiver</span></div>
+            <div class="kv"><b>Разрешения</b><span>нет</span></div>
+            <div class="kv"><b>Размер после декодирования</b><span>18,4 КБ</span></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost" onclick="toast('Сохранено в sources/…/AndroidManifest.xml')">Сохранить</button>
+            <button class="btn" onclick="go('build')">Пересобрать</button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= СТРОКИ ================= -->
+        <section class="screen-body" id="s-strings">
+          <div class="chips" style="padding-top:12px">
+            <button class="chip on">values</button>
+            <button class="chip">values-ru</button>
+            <button class="chip">values-de</button>
+            <button class="chip" onclick="toast('Добавление строки')"><svg class="i" style="width:13px;height:13px"><use href="#i-plus"/></svg>строка</button>
+          </div>
+          <div class="sec" style="padding-top:6px"><h2>Строки</h2><span class="n" id="dirtyCount">изменено 0</span></div>
+          <div class="card" id="stringsCard">
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div class="mono" style="font-size:10.5px;color:var(--text-3)">app_name</div>
+              <input class="field" data-key="app_name" value="Calculator" oninput="markDirty(this)">
+            </div>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div class="mono" style="font-size:10.5px;color:var(--text-3)">app_launcher_name</div>
+              <input class="field" data-key="app_launcher_name" value="Calculator" oninput="markDirty(this)">
+            </div>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div class="mono" style="font-size:10.5px;color:var(--text-3)">error_invalid_number</div>
+              <input class="field" data-key="error_invalid_number" value="Некорректное число" oninput="markDirty(this)">
+            </div>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div class="mono" style="font-size:10.5px;color:var(--text-3)">settings_theme</div>
+              <input class="field" data-key="settings_theme" value="Тема" oninput="markDirty(this)">
+            </div>
+          </div>
+          <div class="hint" style="padding:12px 16px;text-align:left;max-width:none;font-size:11.5px;color:var(--text-3)">
+            Правки применяются к декомпилированным ресурсам и попадут в пересборку. Исходный APK не меняется.
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost" onclick="toast('Правки сброшены')">Сбросить</button>
+            <button class="btn" onclick="toast('Строки сохранены, готово к сборке')">Сохранить правки</button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= ФАЙЛЫ ================= -->
+        <section class="screen-body" id="s-files">
+          <div class="sec" style="padding-top:14px"><h2>Содержимое</h2><span class="n">1 613 записей · 6,6 МБ</span></div>
+          <div class="card">
+            <details class="tree" open>
+              <summary>
+                <span class="tw"><svg class="i" style="width:14px;height:14px"><use href="#i-chev"/></svg></span>
+                <span class="mono" style="font-size:12px">classes.dex</span>
+                <span style="margin-left:auto" class="muted mono">2,9 МБ</span>
+              </summary>
+              <div class="pad" style="padding:8px 14px 12px">
+                <div class="muted" style="font-size:11.5px">1 dex · 2 986 классов · сжатый</div>
+              </div>
+            </details>
+            <details class="tree">
+              <summary>
+                <span class="tw"><svg class="i" style="width:14px;height:14px"><use href="#i-chev"/></svg></span>
+                <span class="mono" style="font-size:12px">res/</span>
+                <span style="margin-left:auto" class="muted mono">1 181</span>
+              </summary>
+              <div class="inner">
+                <div class="row"><span class="txt"><span class="h mono" style="font-size:11.5px">drawable-xxhdpi/</span></span><span class="end mono" style="font-size:11px">412</span></div>
+                <div class="row"><span class="txt"><span class="h mono" style="font-size:11.5px">layout/</span></span><span class="end mono" style="font-size:11px">318</span></div>
+                <div class="row"><span class="txt"><span class="h mono" style="font-size:11.5px">values/</span></span><span class="end mono" style="font-size:11px">96</span></div>
+                <div class="row"><span class="txt"><span class="h mono" style="font-size:11.5px">xml/</span></span><span class="end mono" style="font-size:11px">41</span></div>
+              </div>
+            </details>
+            <details class="tree">
+              <summary>
+                <span class="tw"><svg class="i" style="width:14px;height:14px"><use href="#i-chev"/></svg></span>
+                <span class="mono" style="font-size:12px">META-INF/</span>
+                <span style="margin-left:auto" class="muted mono">4</span>
+              </summary>
+              <div class="inner">
+                <div class="row"><span class="txt"><span class="h mono" style="font-size:11.5px">CERT.RSA</span><span class="d">подпись v1</span></span><span class="end">1,3 КБ</span></div>
+                <div class="row"><span class="txt"><span class="h mono" style="font-size:11.5px">MANIFEST.MF</span></span><span class="end">18 КБ</span></div>
+              </div>
+            </details>
+            <div class="row">
+              <span class="ic"><svg class="i"><use href="#i-file"/></svg></span>
+              <span class="txt"><span class="h mono" style="font-size:12px">resources.arsc</span><span class="d">таблица ресурсов</span></span>
+              <span class="end">412 КБ</span>
+            </div>
+            <div class="row">
+              <span class="ic"><svg class="i"><use href="#i-file"/></svg></span>
+              <span class="txt"><span class="h mono" style="font-size:12px">AndroidManifest.xml</span><span class="d">бинарный XML</span></span>
+              <span class="end">18 КБ</span>
+            </div>
+            <div class="row">
+              <span class="ic"><svg class="i"><use href="#i-folder"/></svg></span>
+              <span class="txt"><span class="h mono" style="font-size:12px">assets/</span></span>
+              <span class="end">62</span>
+            </div>
+            <div class="row">
+              <span class="ic"><svg class="i"><use href="#i-folder"/></svg></span>
+              <span class="txt"><span class="h mono" style="font-size:12px">kotlin/</span><span class="d">метаданные Kotlin</span></span>
+              <span class="end">48</span>
+            </div>
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost" onclick="toast('Выбрано 0 файлов')">Извлечь</button>
+            <button class="btn" onclick="toast('Дерево скопировано')">Копировать список</button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= НАТИВНЫЕ ================= -->
+        <section class="screen-body" id="s-native">
+          <div class="empty">
+            <svg class="i"><use href="#i-chip"/></svg>
+            <div style="font-weight:600;color:var(--text-2);margin-bottom:4px">Нативных библиотек нет</div>
+            В этом пакете нет каталога <span class="mono">lib/</span> — весь код в dex.
+            Для пакетов с .so здесь появятся архитектуры, строки и дизассемблер.
+          </div>
+          <div class="card" style="margin:0 16px">
+            <div class="kv"><b>ABI</b><span>—</span></div>
+            <div class="kv"><b>Размер lib/</b><span>0 Б</span></div>
+            <div class="kv"><b>Дизассемблер</b><span>radare2 (не запускался)</span></div>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= ПЕРЕСБОРКА ================= -->
+        <section class="screen-body" id="s-build">
+          <div class="sec" style="padding-top:14px"><h2>Параметры</h2></div>
+          <div class="card">
+            <div class="row">
+              <span class="txt"><span class="h">Ключ подписи</span><span class="d mono">release.jks · SHA-256 4F:1C:…:9B</span></span>
+              <span class="end"><button class="btn ghost sm" onclick="go('keystore')">Сменить</button></span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Схемы подписи</span><span class="d">v1 + v2 + v3</span></span>
+              <span class="switcher"><span class="switch on" onclick="this.classList.toggle('on')"><i></i></span></span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Выравнивание (zipalign 4)</span><span class="d">обязательно для установки на 11+</span></span>
+              <span class="switch on" onclick="this.classList.toggle('on')"><i></i></span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Минифицировать ресурсы</span><span class="d">может сломать нестандартные ссылки</span></span>
+              <span class="switch" onclick="this.classList.toggle('on')"><i></i></span>
+            </div>
+            <div class="kv"><b>Результат</b><span>out/Calculator-5.9.0-patched.apk</span></div>
+          </div>
+
+          <div class="sec"><h2>Сборка</h2><span class="n" id="buildState">ожидание</span></div>
+          <div class="card">
+            <div class="steps" id="buildSteps">
+              <div class="step pending"><span class="bullet">1</span><span><span class="h">Декомпиляция smali</span><span class="d">baksmali 3.0.10 · 2 986 классов</span></span></div>
+              <div class="step pending"><span class="bullet">2</span><span><span class="h">Правки</span><span class="d">2 строки, 1 патч smali</span></span></div>
+              <div class="step pending"><span class="bullet">3</span><span><span class="h">Сборка APK</span><span class="d">apktool 2.11.1</span></span></div>
+              <div class="step pending"><span class="bullet">4</span><span><span class="h">Выравнивание</span><span class="d">zipalign -p 4</span></span></div>
+              <div class="step pending"><span class="bullet">5</span><span><span class="h">Подпись</span><span class="d">apksigner · v1+v2+v3</span></span></div>
+            </div>
+            <div class="log" id="buildLog">Готово к запуску. Нажмите «Собрать».</div>
+          </div>
+          <div class="btnrow">
+            <button class="btn" onclick="runBuild()" id="buildBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-play"/></svg>Собрать</button>
+            <button class="btn ghost" onclick="toast('Лог сохранён')">Лог</button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= КЛЮЧИ ================= -->
+        <section class="screen-body" id="s-keystore">
+          <div class="sec" style="padding-top:14px"><h2>Хранилище</h2><span class="n">2 ключа</span></div>
+          <div class="card">
+            <div class="row">
+              <span class="ic"><svg class="i"><use href="#i-key"/></svg></span>
+              <span class="txt"><span class="h">release</span><span class="d mono">SHA-256 4F:1C:88:…:9B · RSA 2048 · до 2045</span></span>
+              <span class="tag low">используется</span>
+            </div>
+            <div class="row">
+              <span class="ic"><svg class="i"><use href="#i-key"/></svg></span>
+              <span class="txt"><span class="h">debug</span><span class="d mono">CN=Android Debug · RSA 2048 · до 2050</span></span>
+              <span class="end"><button class="btn ghost sm" onclick="toast('Ключ выбран для сборки')">Выбрать</button></span>
+            </div>
+          </div>
+
+          <div class="sec"><h2>Новый ключ</h2></div>
+          <div class="card">
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div class="mono" style="font-size:10.5px;color:var(--text-3)">Псевдоним</div>
+              <input class="field" placeholder="my-release">
+            </div>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div class="mono" style="font-size:10.5px;color:var(--text-3)">Пароль</div>
+              <input class="field" type="password" placeholder="••••••••">
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Алгоритм</span></span>
+              <span class="end">
+                <span class="seg" style="width:150px">
+                  <button class="on">RSA 2048</button><button>EC 256</button>
+                </span>
+              </span>
+            </div>
+            <div class="kv"><b>Срок действия</b><span>25 лет</span></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn block" onclick="toast('Ключ создан: my-release.jks')">Создать ключ</button>
+          </div>
+          <div class="hint" style="padding:0 16px 12px;text-align:left;max-width:none;font-size:11.5px;color:var(--text-3)">
+            Ключи хранятся в приватной папке приложения и не попадают в экспортируемые отчёты.
+          </div>
+        </section>
+
+        <!-- ================= ПАТЧ ================= -->
+        <section class="screen-body" id="s-patch">
+          <div class="sec" style="padding-top:14px"><h2>Файл</h2></div>
+          <div class="card">
+            <div class="kv"><b>Класс</b><span>…activities.MainActivity$a</span></div>
+            <div class="kv"><b>Метод</b><span>onClick(View)V</span></div>
+            <div class="kv"><b>Строк</b><span>39</span></div>
+          </div>
+
+          <div class="sec"><h2>Правка</h2><span class="n">1 изменение</span></div>
+          <div style="padding:0 16px">
+<pre class="code"><span class="ln">9</span>    if-eqz p1, :cond_0
+<span class="ln">10</span>    return-void
+<span class="ln">11</span>:cond_0
+<span class="ln">12</span>    const-string v0, <span class="s">"0"</span>
+<span class="ln">13</span>    <span class="cm">... было: const/4 v1, 0x0</span>
+<span class="ln">14</span>+   const/4 v1, 0x1     <span class="cm">// включить проверку</span>
+<span class="ln">15</span>    invoke-virtual {p0, v0}, …setText(…)</pre>
+          </div>
+          <div class="chips">
+            <button class="chip" onclick="toast('Инструкция добавлена в блокнот')">Добавить строку</button>
+            <button class="chip" onclick="toast('Изменение отменено')">Отменить</button>
+            <button class="chip" onclick="toast('Показать оригинал')">Оригинал</button>
+          </div>
+          <div class="card" style="margin:0 16px">
+            <div class="kv"><b>Патчей в сессии</b><span>1</span></div>
+            <div class="kv"><b>Затронутых классов</b><span>1</span></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost" onclick="go('detail')">К коду</button>
+            <button class="btn" onclick="go('build')">Пересобрать</button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= DIFF ================= -->
+        <section class="screen-body" id="s-diff">
+          <div class="sec" style="padding-top:14px"><h2>Сборки</h2></div>
+          <div class="card">
+            <button class="row" onclick="toast('Выбор файла A')">
+              <span class="ic"><svg class="i"><use href="#i-package"/></svg></span>
+              <span class="txt"><span class="h">A · старая</span><span class="d mono">Calculator-5.9.0.apk · 6,6 МБ</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="toast('Выбор файла B')">
+              <span class="ic" style="background:var(--accent-weak);color:var(--accent)"><svg class="i"><use href="#i-package"/></svg></span>
+              <span class="txt"><span class="h">B · новая</span><span class="d mono">Calculator-5.10.0.apk · 7,1 МБ</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+          </div>
+          <div class="btnrow"><button class="btn block" onclick="toast('Сравнение: 12 480 классов')">Сравнить</button></div>
+
+          <div class="card" style="margin:0 16px;border-color:color-mix(in srgb,var(--crit) 45%,var(--border))">
+            <div class="row" style="background:var(--crit-bg)">
+              <span class="ic" style="background:transparent;color:var(--crit)"><svg class="i"><use href="#i-alert"/></svg></span>
+              <span class="txt"><span class="h" style="color:var(--crit)">Сертификат подписи изменился</span>
+                <span class="d">A: A62ADA0D…8B25AB1D → B: 7F10C4E2…91AC33D0</span></span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="d">Для официального обновления сертификат обязан совпадать. Расхождение = другой подписант.</span></span>
+            </div>
+          </div>
+
+          <div class="sec"><h2>Разрешения</h2></div>
+          <div class="card">
+            <div class="row"><span class="tag high">+2</span><span class="txt"><span class="h mono" style="font-size:12px">RECEIVE_SMS</span></span></div>
+            <div class="row"><span class="tag high">+2</span><span class="txt"><span class="h mono" style="font-size:12px">READ_SMS</span></span></div>
+            <div class="row"><span class="tag low">−1</span><span class="txt"><span class="h mono" style="font-size:12px">VIBRATE</span></span></div>
+          </div>
+
+          <div class="sec"><h2>Классы</h2><span class="n">+12 / −3</span></div>
+          <div class="card">
+            <div class="row"><span class="tag low">+</span><span class="txt"><span class="h mono" style="font-size:11.5px">com.example.pay.SmsInterceptor</span></span></div>
+            <div class="row"><span class="tag low">+</span><span class="txt"><span class="h mono" style="font-size:11.5px">com.example.pay.Uploader</span></span></div>
+            <div class="row"><span class="tag crit">−</span><span class="txt"><span class="h mono" style="font-size:11.5px">com.example.old.LegacySync</span></span></div>
+          </div>
+          <div class="hint" style="padding:12px 16px;text-align:left;max-width:none;font-size:11.5px;color:var(--text-3)">
+            Сравнение по CRC записей zip и по именам классов в dex — без полной декомпиляции, ~2 с на 7 МБ.
+          </div>
+        </section>
+
+        <!-- ================= ПОДПИСЬ ================= -->
+        <section class="screen-body" id="s-sign">
+          <div class="card" style="margin:12px 16px 0">
+            <div class="kv"><b>Схемы</b><span>v1 + v2 + v3</span></div>
+            <div class="kv"><b>Subject</b><span>CN=FDroid, O=fdroid.org</span></div>
+            <div class="kv"><b>Issuer</b><span>CN=FDroid, O=fdroid.org</span></div>
+            <div class="kv"><b>Алгоритм</b><span>SHA256withRSA</span></div>
+            <div class="kv"><b>SHA-256</b><span>A6 2A DA 0D 63 E2 57 7B<br>…<br>8B 25 AB 1D</span></div>
+            <div class="kv"><b>Действует</b><span>01.01.2020 — 01.01.2050</span></div>
+            <div class="kv"><b>Самоподписан</b><span>да</span></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost" onclick="toast('Отпечаток скопирован')">Копировать</button>
+            <button class="btn" onclick="go('diff')">Сравнить с A</button>
+          </div>
+          <div class="hint" style="padding:4px 16px 12px;text-align:left;max-width:none;font-size:11.5px;color:var(--text-3)">
+            Сертификат читается прямо из APK Signing Block (v2/v3) или META-INF (v1) — без apksigner.
+          </div>
+        </section>
+
+        <!-- ================= MCP ================= -->
+        <section class="screen-body" id="s-mcp">
+          <div class="card" style="margin:12px 16px 0">
+            <div class="row">
+              <span class="txt"><span class="h">Сервер</span><span class="d" id="mcpState">остановлен</span></span>
+              <span class="switch" id="mcpSwitch" onclick="toggleMcp(this)"><i></i></span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Адрес</span><span class="d mono">http://127.0.0.1:8765/mcp</span></span>
+            </div>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div class="mono" style="font-size:10.5px;color:var(--text-3)">Bearer-токен</div>
+              <div class="mono" style="font-size:11px;word-break:break-all;color:var(--text-2)">9f3c1a7b84e05d2c6a91f0be73d4c8520e6f1a9b7c3d</div>
+            </div>
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost" onclick="toast('Токен скопирован')">Токен</button>
+            <button class="btn" onclick="toast('Конфиг JSON скопирован')">Конфиг</button>
+          </div>
+
+          <div class="sec"><h2>Инструменты</h2><span class="n">10</span></div>
+          <div class="card">
+            <div class="kv"><b>list_workspace / read_file</b><span>файлы песочницы</span></div>
+            <div class="kv"><b>write_file</b><span>≤ 256 КБ</span></div>
+            <div class="kv"><b>list_classes / search_dex</b><span>навигация по dex</span></div>
+            <div class="kv"><b>decompile_class / smali_class</b><span>исходник одного класса</span></div>
+            <div class="kv"><b>call_graph / xrefs</b><span>связи методов</span></div>
+            <div class="kv"><b>intel_report</b><span>JSON-отчёт</span></div>
+          </div>
+
+          <div class="sec"><h2>Песочница</h2><span class="n">2 файла</span></div>
+          <div class="card">
+            <div class="row"><span class="txt"><span class="h mono" style="font-size:11.5px">notes/analysis.md</span><span class="d">1,2 КБ · изменён 14:10</span></span></div>
+            <div class="row"><span class="txt"><span class="h mono" style="font-size:11.5px">patches/smoke.smali</span><span class="d">3,4 КБ · изменён 14:18</span></span></div>
+          </div>
+          <div class="hint" style="padding:12px 16px;text-align:left;max-width:none;font-size:11.5px;color:var(--text-3)">
+            Только 127.0.0.1, обязательный токен, проверка Origin, пути строго внутри workspace. С ПК: <span class="mono">adb forward tcp:8765 tcp:8765</span>
+          </div>
+        </section>
+
+        <!-- ================= ХЕШИ ================= -->
+        <section class="screen-body" id="s-hash">
+          <div class="pad" style="padding-bottom:6px">
+            <textarea class="field" id="hashInput" rows="3" oninput="doHash()">package com.simplemobiletools.calculator</textarea>
+          </div>
+          <div class="chips">
+            <button class="chip on" onclick="setAlgo(this,'sha256')">SHA-256</button>
+            <button class="chip" onclick="setAlgo(this,'sha1')">SHA-1</button>
+            <button class="chip" onclick="setAlgo(this,'crc32')">CRC32</button>
+            <button class="chip" onclick="toast('Выберите файл для хеша')">Файл…</button>
+          </div>
+          <div class="card" style="margin:0 16px">
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div class="mono" style="font-size:10.5px;color:var(--text-3)">Результат</div>
+              <div class="mono" id="hashOut" style="font-size:11.5px;word-break:break-all;line-height:1.7">—</div>
+            </div>
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost" onclick="toast('Хеш скопирован')">Копировать</button>
+            <button class="btn" onclick="toast('Сравнение: совпадает')">Сверить с файлом</button>
+          </div>
+          <div class="hint" style="padding:4px 16px 12px;text-align:left;max-width:none;font-size:11.5px;color:var(--text-3)">
+            Считается локально, без сети. Удобно сверять отпечатки APK и сертификатов из отчёта.
+          </div>
+        </section>
+
+        <!-- ================= ЕЩЁ ================= -->
+        <section class="screen-body" id="s-more">
+          <div class="sec" style="padding-top:14px"><h2>Приложение</h2></div>
+          <div class="card">
+            <button class="row" onclick="go('history')">
+              <span class="ic"><svg class="i"><use href="#i-history"/></svg></span>
+              <span class="txt"><span class="h">История</span><span class="d">14 задач · 6 пакетов</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <button class="row" onclick="go('settings')">
+              <span class="ic"><svg class="i"><use href="#i-settings"/></svg></span>
+              <span class="txt"><span class="h">Настройки</span><span class="d">Тема, движок, потоки, кэш</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+          </div>
+          <div class="sec"><h2>Проект</h2></div>
+          <div class="card">
+            <button class="row" onclick="toast('GPL-3.0 · исходники в репозитории')">
+              <span class="ic"><svg class="i"><use href="#i-info"/></svg></span>
+              <span class="txt"><span class="h">О программе и лицензия</span><span class="d">GLASSHOUSE 1.0 · GPL-3.0 · на базе APK Decompiler Pro</span></span>
+              <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+            </button>
+            <div class="row">
+              <span class="txt"><span class="h">Версия</span><span class="d">1.0.0 (сборка 12)</span></span>
+              <span class="end mono">2026-12-08</span>
+            </div>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+        <!-- ================= ИСТОРИЯ ================= -->
+        <section class="screen-body" id="s-history">
+          <div class="sec" style="padding-top:14px"><h2>Сегодня</h2></div>
+          <div class="card">
+            <div class="row"><span class="tag low">ok</span><span class="txt"><span class="h">Анализ · Calculator</span><span class="d mono">14:02 · 1,6 с · 5 находок</span></span></div>
+            <div class="row"><span class="tag med">62%</span><span class="txt"><span class="h">Декомпиляция · Calculator</span><span class="d mono">14:04 · 1 851 / 2 986</span></span></div>
+          </div>
+          <div class="sec"><h2>Ранее</h2></div>
+          <div class="card">
+            <div class="row"><span class="tag low">ok</span><span class="txt"><span class="h">Сборка · subbed.apk</span><span class="d mono">16 ноя · 44,2 с · подписан release</span></span></div>
+            <div class="row"><span class="tag low">ok</span><span class="txt"><span class="h">Сравнение · F-Droid 1.20 → 1.21</span><span class="d mono">16 ноя · 2,1 с · сертификат совпал</span></span></div>
+            <div class="row"><span class="tag crit">ошибка</span><span class="txt"><span class="h">Декомпиляция · Telegram</span><span class="d mono">14 ноя · OOM, увеличьте память до 4 ГБ</span></span></div>
+          </div>
+        </section>
+
+        <!-- ================= НАСТРОЙКИ ================= -->
+        <section class="screen-body" id="s-settings">
+          <div class="sec" style="padding-top:14px"><h2>Оформление</h2></div>
+          <div class="card">
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
+              <span class="h" style="font-size:13px;font-weight:600">Тема</span>
+              <span class="seg">
+                <button id="segSystem" class="on" onclick="setTheme('system')">Как в системе</button>
+                <button id="segLight" onclick="setTheme('light')">Светлая</button>
+                <button id="segDark" onclick="setTheme('dark')">Тёмная</button>
+              </span>
+              <span class="d" style="font-size:11.5px;color:var(--text-3)" id="themeNote">Сейчас: тёмная (по системе)</span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Динамические цвета системы</span><span class="d">подмешивает обои в акцент</span></span>
+              <span class="switch" onclick="this.classList.toggle('on')"><i></i></span>
+            </div>
+          </div>
+
+          <div class="sec"><h2>Декомпиляция</h2></div>
+          <div class="card">
+            <div class="row">
+              <span class="txt"><span class="h">Движок по умолчанию</span><span class="d">JADX 1.5.6</span></span>
+              <span class="end"><span class="seg" style="width:180px"><button class="on">JADX</button><button>CFR</button><button>Procyon</button></span></span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Потоков</span><span class="d">больше — быстрее, но больше памяти</span></span>
+              <span class="end mono">4</span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Лимит памяти</span><span class="d">выше 4 ГБ может не хватить устройству</span></span>
+              <span class="end mono">3 ГБ</span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Декомпилировать только выбранный класс</span><span class="d">быстрый режим Studio</span></span>
+              <span class="switch on" onclick="this.classList.toggle('on')"><i></i></span>
+            </div>
+          </div>
+
+          <div class="sec"><h2>Данные</h2></div>
+          <div class="card">
+            <div class="row">
+              <span class="txt"><span class="h">Кэш</span><span class="d">исходники, dex, dex↔jar</span></span>
+              <span class="end">412 МБ</span>
+            </div>
+            <div class="row">
+              <span class="txt"><span class="h">Папка работы</span><span class="d mono">/storage/emulated/0/GLASSHOUSE</span></span>
+              <span class="end"><button class="btn ghost sm" onclick="toast('Выбор папки')">Изменить</button></span>
+            </div>
+            <button class="row" onclick="toast('Кэш очищен: освобождено 412 МБ')">
+              <span class="txt"><span class="h" style="color:var(--crit)">Очистить кэш</span><span class="d">не удаляет отчёты и ключи</span></span>
+            </button>
+          </div>
+          <div style="height:12px"></div>
+        </section>
+
+      </div><!-- /content -->
+
+      <div class="toast" id="toast"></div>
+
+      <nav class="nav">
+        <button id="tab-home" class="on" onclick="go('home')"><svg class="i"><use href="#i-home"/></svg>Обзор</button>
+        <button id="tab-intel" onclick="go('intel')"><svg class="i"><use href="#i-shield"/></svg>Анализ</button>
+        <button id="tab-studio" onclick="go('studio')"><svg class="i"><use href="#i-code"/></svg>Код</button>
+        <button id="tab-tools" onclick="go('tools')"><svg class="i"><use href="#i-tools"/></svg>Инструменты</button>
+        <button id="tab-more" onclick="go('more')"><svg class="i"><use href="#i-more"/></svg>Ещё</button>
+      </nav>
+
+    </div>
+  </div>
+
+  <div class="outside">
+    <span class="lbl">Тема</span>
+    <button class="themebtn on" id="thSystem" onclick="setTheme('system')" title="Как в системе"><svg class="i" style="width:17px;height:17px"><use href="#i-auto"/></svg></button>
+    <button class="themebtn" id="thLight" onclick="setTheme('light')" title="Светлая"><svg class="i" style="width:17px;height:17px"><use href="#i-sun"/></svg></button>
+    <button class="themebtn" id="thDark" onclick="setTheme('dark')" title="Тёмная"><svg class="i" style="width:17px;height:17px"><use href="#i-moon"/></svg></button>
+    <span class="lbl" style="opacity:.6" id="themeName">системная → тёмная</span>
+  </div>
+  <div class="hint">Прототип интерфейса. Данные — из реального прогона анализатора на F-Droid Calculator.</div>
+</div>
+
+<script>
+/* ============================================================
+   ЭКРАНЫ И НАВИГАЦИЯ
+   ============================================================ */
+const META = {
+  home:     {t:'Обзор',        s:'Calculator · 5.9.0 (52)', tab:'home',  back:null},
+  intel:    {t:'Анализ',       s:'отчёт безопасности',       tab:'intel', back:'home'},
+  studio:   {t:'Код',          s:'2 986 классов',            tab:'studio',back:'home'},
+  detail:   {t:'Класс',        s:'MainActivity',             tab:'studio',back:'studio'},
+  search:   {t:'Поиск',        s:'по всему пакету',          tab:'studio',back:'studio'},
+  tools:    {t:'Инструменты',  s:'17 инструментов',          tab:'tools', back:'home'},
+  manifest: {t:'Манифест',     s:'AndroidManifest.xml',      tab:'tools', back:'tools'},
+  strings:  {t:'Строки',       s:'values · 412 строк',       tab:'tools', back:'tools'},
+  files:    {t:'Файлы',        s:'1 613 записей',            tab:'tools', back:'tools'},
+  native:   {t:'Нативные',     s:'lib/',                     tab:'tools', back:'tools'},
+  build:    {t:'Сборка',       s:'apktool → zipalign → sign',tab:'tools', back:'tools'},
+  keystore: {t:'Ключи',        s:'2 ключа',                  tab:'tools', back:'tools'},
+  patch:    {t:'Патч smali',   s:'MainActivity$a',           tab:'tools', back:'tools'},
+  diff:     {t:'Сравнение',    s:'две сборки',               tab:'tools', back:'tools'},
+  sign:     {t:'Подпись',      s:'v1 + v2 + v3',             tab:'tools', back:'tools'},
+  mcp:      {t:'MCP-сервер',   s:'localhost:8765',           tab:'tools', back:'tools'},
+  hash:     {t:'Хеши',         s:'SHA-256 / SHA-1 / CRC32',  tab:'tools', back:'tools'},
+  more:     {t:'Ещё',          s:'',                         tab:'more',  back:null},
+  history:  {t:'История',      s:'14 задач',                 tab:'more',  back:'more'},
+  settings: {t:'Настройки',    s:'',                         tab:'more',  back:'more'}
+};
+
+let current = 'home';
+const stack = [];
+
+function go(name, push = true){
+  if(!META[name]) return;
+  if(push && name !== current) stack.push(current);
+  if(!push) stack.length = 0;
+  current = name;
+
+  document.querySelectorAll('.screen-body').forEach(s => s.classList.remove('on'));
+  const el = document.getElementById('s-' + name);
+  if(el) el.classList.add('on');
+
+  const m = META[name];
+  document.getElementById('barTitle').textContent = m.t;
+  document.getElementById('barSub').textContent = m.s;
+  document.getElementById('backBtn').style.display = m.back ? 'grid' : 'none';
+
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('on'));
+  const tab = document.getElementById('tab-' + m.tab);
+  if(tab) tab.classList.add('on');
+
+  document.getElementById('content').scrollTop = 0;
+}
+
+function back(){
+  const prev = stack.pop();
+  go(prev || (META[current].tab || 'home'), false);
+}
+
+/* ============================================================
+   ТЕМА: системная / светлая / тёмная
+   ============================================================ */
+const mq = window.matchMedia('(prefers-color-scheme: light)');
+let themeMode = 'system';
+
+function resolvedTheme(){
+  if(themeMode === 'system') return mq.matches ? 'light' : 'dark';
+  return themeMode;
+}
+
+function applyTheme(){
+  const t = resolvedTheme();
+  document.documentElement.setAttribute('data-theme', t);
+
+  const map = {system:'thSystem', light:'thLight', dark:'thDark'};
+  Object.values(map).forEach(id => document.getElementById(id)?.classList.remove('on'));
+  document.getElementById(map[themeMode])?.classList.add('on');
+
+  const sysName = mq.matches ? 'светлая' : 'тёмная';
+  document.getElementById('themeName').textContent =
+    themeMode === 'system' ? 'системная → ' + sysName : (themeMode === 'dark' ? 'тёмная' : 'светлая');
+
+  ['segSystem','segLight','segDark'].forEach(id => document.getElementById(id)?.classList.remove('on'));
+  document.getElementById({system:'segSystem', light:'segLight', dark:'segDark'}[themeMode])?.classList.add('on');
+
+  const note = document.getElementById('themeNote');
+  if(note) note.textContent = themeMode === 'system'
+    ? 'Сейчас: ' + sysName + ' (по системе)'
+    : 'Сейчас: ' + (themeMode === 'dark' ? 'тёмная' : 'светлая') + ' (выбрана вручную)';
+}
+
+function setTheme(mode){
+  themeMode = mode;
+  try{ localStorage.setItem('gh-theme', mode); }catch(e){}
+  applyTheme();
+}
+try{ themeMode = localStorage.getItem('gh-theme') || 'system'; }catch(e){ themeMode = 'system'; }
+mq.addEventListener?.('change', () => { if(themeMode === 'system') applyTheme(); });
+applyTheme();
+
+/* ============================================================
+   ТОСТ
+   ============================================================ */
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2100);
+}
+
+/* ============================================================
+   АНАЛИЗ: якоря
+   ============================================================ */
+function scrollToId(id, btn){
+  document.querySelectorAll('#s-intel .chip').forEach(c => c.classList.remove('on'));
+  btn?.classList.add('on');
+  const el = document.getElementById(id);
+  if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ============================================================
+   КЛАССЫ
+   ============================================================ */
+const CLASSES = [
+  {n:'com.simplemobiletools.calculator.activities.MainActivity', k:'activity', m:'28 методов'},
+  {n:'com.simplemobiletools.calculator.activities.MainActivity$a', k:'activity', m:'3 метода'},
+  {n:'com.simplemobiletools.calculator.activities.SettingsActivity', k:'activity', m:'11 методов'},
+  {n:'com.simplemobiletools.calculator.activities.AboutActivity', k:'activity', m:'6 методов'},
+  {n:'com.simplemobiletools.calculator.activities.SplashActivity', k:'activity', m:'4 метода'},
+  {n:'com.simplemobiletools.calculator.Calculator', k:'app', m:'42 метода'},
+  {n:'com.simplemobiletools.calculator.App', k:'app', m:'5 методов'},
+  {n:'com.simplemobiletools.calculator.extensions.ViewKt', k:'app', m:'18 методов'},
+  {n:'com.simplemobiletools.calculator.helpers.Calculations', k:'app', m:'26 методов'},
+  {n:'com.simplemobiletools.calculator.services.WidgetService', k:'service', m:'7 методов'},
+  {n:'com.simplemobiletools.calculator.receivers.WidgetReceiver', k:'service', m:'2 метода'},
+  {n:'okhttp3.internal.connection.RealConnection', k:'lib', m:'31 метод'},
+  {n:'okhttp3.OkHttpClient', k:'lib', m:'58 методов'},
+  {n:'io.reactivex.Observable', k:'lib', m:'74 метода'},
+  {n:'androidx.room.RoomDatabase', k:'lib', m:'22 метода'},
+  {n:'com.bumptech.glide.Glide', k:'lib', m:'19 методов'}
+];
+let classFilter = 'all';
+
+function setClassFilter(btn){
+  document.querySelectorAll('#s-studio .chips .chip[data-f]').forEach(c => c.classList.remove('on'));
+  btn.classList.add('on');
+  classFilter = btn.dataset.f;
+  renderClasses();
+}
+
+function renderClasses(){
+  const q = (document.getElementById('classSearch').value || '').toLowerCase().trim();
+  const list = CLASSES.filter(c =>
+    (classFilter === 'all' || c.k === classFilter) &&
+    (!q || c.n.toLowerCase().includes(q))
+  );
+  const box = document.getElementById('classList');
+  box.innerHTML = list.length ? list.map(c => {
+    const i = c.n.lastIndexOf('.');
+    const pkg = c.n.slice(0, i), cls = c.n.slice(i + 1);
+    return `<button class="row" onclick="openClass('${c.n.replace(/'/g,"\\'")}')">
+      <span class="txt">
+        <span class="d mono" style="font-size:10.5px;margin:0 0 2px">${pkg}</span>
+        <span class="h mono" style="font-size:12.5px">${cls}</span>
+      </span>
+      <span class="end">${c.m}</span>
+      <span class="end"><svg class="i chev" style="width:15px;height:15px"><use href="#i-chev"/></svg></span>
+    </button>`;
+  }).join('') : `<div class="empty">Ничего не найдено<div style="margin-top:6px;font-size:11.5px">Попробуйте часть имени: <span class="mono">Activity</span>, <span class="mono">okhttp</span></div></div>`;
+
+  document.getElementById('classCount').textContent = 'показано ' + list.length;
+}
+
+function openClass(name){
+  document.getElementById('detailName').textContent = name;
+  META.detail.s = name.split('.').pop();
+  go('detail');
+}
+
+/* ============================================================
+   КЛАСС: движки и табы
+   ============================================================ */
+function setEngine(btn){
+  btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+  btn.classList.add('on');
+  toast('Движок: ' + btn.textContent);
+}
+
+function setCodeTab(btn, id){
+  btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+  btn.classList.add('on');
+  ['java','smali','xref','graph'].forEach(n => {
+    const el = document.getElementById('code-' + n);
+    if(el) el.style.display = (n === id) ? 'block' : 'none';
+  });
+}
+
+/* ============================================================
+   МАНИФЕСТ
+   ============================================================ */
+const RAW_XML = `<span class="ln">1</span><span class="cm">// бинарный XML (AXML), 18 412 байт</span>
+<span class="ln">2</span>03 00 08 00 4C 00 00 00 01 00 1C 00
+<span class="ln">3</span>1C 00 00 00 00 00 00 00 00 00 00 00
+<span class="ln">4</span>...</pre>`;
+
+let manifestDecodedHTML = null;
+
+function setManifestView(decoded){
+  const pre = document.getElementById('manifestCode');
+  if(manifestDecodedHTML === null) manifestDecodedHTML = pre.innerHTML;
+  document.getElementById('mfDecoded').classList.toggle('on', decoded);
+  document.getElementById('mfRaw').classList.toggle('on', !decoded);
+  if(decoded) pre.innerHTML = manifestDecodedHTML;
+  else pre.textContent = '03 00 08 00 4C 00 00 00 01 00 1C 00 1C 00 00 00\n' +
+                         '00 00 00 00 02 00 08 00 00 00 01 00 ...\n\n' +
+                         '// декодируется в AndroidManifest.xml (118 строк)';
+}
+
+function filterManifest(q){
+  q = (q || '').toLowerCase().trim();
+  const pre = document.getElementById('manifestCode');
+  pre.querySelectorAll('span').forEach(sp => {
+    if(sp.classList.contains('ln')) return;
+    if(!q) { sp.style.opacity = ''; return; }
+    if(sp.parentElement.textContent.toLowerCase().includes(q)) sp.style.opacity = '';
+    else sp.style.opacity = '.25';
+  });
+}
+
+/* ============================================================
+   СТРОКИ: отслеживание правок
+   ============================================================ */
+function markDirty(input){
+  const row = input.closest('.row');
+  const orig = row.dataset.orig ?? (row.dataset.orig = input.defaultValue);
+  const dirty = input.value !== orig;
+  row.style.background = dirty ? 'var(--accent-weak)' : '';
+  const changed = [...document.querySelectorAll('#stringsCard .row')].filter(r => r.style.background).length;
+  document.getElementById('dirtyCount').textContent = 'изменено ' + changed;
+}
+
+/* ============================================================
+   СБОРКА
+   ============================================================ */
+const BUILD = [
+  ['Декомпиляция smali', 'baksmali 3.0.10 · 2 986 классов', 'smali: 12 408 файлов, 214 МБ'],
+  ['Правки', '2 строки, 1 патч smali', 'применено 3 изменения'],
+  ['Сборка APK', 'apktool 2.11.1', 'classes.dex собран, 2,9 МБ'],
+  ['Выравнивание', 'zipalign -p 4', 'выровнено: 1 613 записей'],
+  ['Подпись', 'apksigner · v1+v2+v3', 'подписано ключом release']
+];
+
+let building = false;
+
+function runBuild(){
+  if(building) return;
+  building = true;
+  const steps = [...document.querySelectorAll('#buildSteps .step')];
+  const log = document.getElementById('buildLog');
+  const btn = document.getElementById('buildBtn');
+  const state = document.getElementById('buildState');
+
+  steps.forEach(s => { s.className = 'step pending'; s.querySelector('.bullet').textContent = [...steps].indexOf(s) + 1; });
+  log.textContent = '';
+  btn.disabled = true;
+  state.textContent = 'выполняется';
+
+  let i = 0;
+  const next = () => {
+    if(i > 0){
+      steps[i-1].className = 'step done';
+      steps[i-1].querySelector('.bullet').textContent = 'ВЫБРАНО';
+    }
+    if(i >= steps.length){
+      building = false;
+      btn.disabled = false;
+      state.textContent = 'готово';
+      log.innerHTML += '<span class="ok">out/Calculator-5.9.0-patched.apk · 6,7 МБ</span>\n<span class="warn">! сертификат отличается от исходного — ожидаемо при своей подписи</span>';
+      toast('Собрано и подписано');
+      return;
+    }
+    steps[i].className = 'step active';
+    log.innerHTML += '<b>' + BUILD[i][0] + '</b> · ' + BUILD[i][2] + '\n';
+    log.scrollTop = log.scrollHeight;
+    i++;
+    setTimeout(next, 900 + Math.random() * 500);
+  };
+  next();
+}
+
+/* ============================================================
+   MCP
+   ============================================================ */
+let mcpOn = false;
+function toggleMcp(el){
+  mcpOn = !mcpOn;
+  el.classList.toggle('on', mcpOn);
+  document.getElementById('mcpState').textContent = mcpOn ? '127.0.0.1:8765 · слушает' : 'остановлен';
+  document.getElementById('mcpState').style.color = mcpOn ? 'var(--low)' : '';
+  toast(mcpOn ? 'Сервер запущен только на localhost' : 'Сервер остановлен');
+}
+
+/* ============================================================
+   ХЕШИ (чистый JS, без сети и crypto.subtle)
+   ============================================================ */
+function utf8(str){
+  const out = [];
+  for(let i = 0; i < str.length; i++){
+    let c = str.charCodeAt(i);
+    if(c < 0x80) out.push(c);
+    else if(c < 0x800){ out.push(0xC0 | (c >> 6), 0x80 | (c & 63)); }
+    else if(c >= 0xD800 && c <= 0xDBFF){
+      const c2 = str.charCodeAt(++i);
+      const cp = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
+      out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+    } else { out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+  }
+  return out;
+}
+
+function sha256(bytes){
+  const rr = (v, a) => (v >>> a) | (v << (32 - a));
+  const maxWord = Math.pow(2, 32);
+  let result = '';
+  const words = [], bitLen = bytes.length * 8;
+  const hash = sha256.h || (sha256.h = []);
+  const k = sha256.k || (sha256.k = []);
+  let primeCounter = k.length;
+  const isComposite = {};
+  for(let candidate = 2; primeCounter < 64; candidate++){
+    if(!isComposite[candidate]){
+      for(let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (Math.pow(candidate, .5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  const data = bytes.slice();
+  data.push(0x80);
+  while(data.length % 64 - 56) data.push(0);
+  for(let i = 0; i < data.length; i++){
+    words[i >> 2] |= data[i] << ((3 - i) % 4) * 8;
+  }
+  words[words.length] = (bitLen / maxWord) | 0;
+  words[words.length] = bitLen;
+
+  for(let j = 0; j < words.length;){
+    const w = words.slice(j, j += 16);
+    const oldHash = hash.slice(0, 8);
+    for(let i = 0; i < 64; i++){
+      const w15 = w[i - 15], w2 = w[i - 2];
+      const a = hash[0], e = hash[4];
+      const temp1 = hash[7]
+        + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25))
+        + ((e & hash[5]) ^ ((~e) & hash[6]))
+        + k[i]
+        + (w[i] = (i < 16) ? (w[i] | 0) : (
+            w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3))
+            + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      const temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22))
+        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash.unshift((temp1 + temp2) | 0);
+      hash.length = 9;
+      hash[4] = (hash[4] + temp1) | 0;
+    }
+    for(let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for(let i = 0; i < 8; i++){
+    for(let j = 3; j + 1; j--){
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += ((b < 16) ? '0' : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
+function sha1(bytes){
+  const rr = (v, a) => (v << a) | (v >>> (32 - a));
+  let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+  const bitLen = bytes.length * 8;
+  const data = bytes.slice();
+  data.push(0x80);
+  while(data.length % 64 - 56) data.push(0);
+  const lenBytes = [];
+  for(let i = 7; i >= 0; i--) lenBytes.push((Math.floor(bitLen / Math.pow(2, i * 8))) & 255);
+  data.push(...lenBytes);
+
+  for(let off = 0; off < data.length; off += 64){
+    const w = new Array(80).fill(0);
+    for(let i = 0; i < 16; i++){
+      w[i] = (data[off + i*4] << 24) | (data[off + i*4 + 1] << 16) | (data[off + i*4 + 2] << 8) | data[off + i*4 + 3];
+    }
+    for(let i = 16; i < 80; i++) w[i] = rr(w[i-3] ^ w[i-8] ^ w[i-14] ^ w[i-16], 1);
+    let a = h0, b = h1, c = h2, d = h3, e = h4;
+    for(let i = 0; i < 80; i++){
+      let f, k;
+      if(i < 20){ f = (b & c) | ((~b) & d); k = 0x5A827999; }
+      else if(i < 40){ f = b ^ c ^ d; k = 0x6ED9EBA1; }
+      else if(i < 60){ f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+      else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+      const t = (rr(a, 5) + f + e + k + w[i]) | 0;
+      e = d; d = c; c = rr(b, 30); b = a; a = t;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+  }
+  return [h0, h1, h2, h3, h4].map(h => (h >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
+let crcTable = null;
+function crc32(bytes){
+  if(!crcTable){
+    crcTable = new Uint32Array(256);
+    for(let n = 0; n < 256; n++){
+      let c = n;
+      for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[n] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for(let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  return ((crc ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0');
+}
+
+let algo = 'sha256';
+
+function setAlgo(btn, a){
+  btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+  btn.classList.add('on');
+  algo = a;
+  doHash();
+}
+
+function doHash(){
+  const txt = document.getElementById('hashInput').value || '';
+  const bytes = utf8(txt);
+  const out = document.getElementById('hashOut');
+  if(!txt){ out.textContent = '—'; return; }
+  const v = algo === 'sha256' ? sha256(bytes) : algo === 'sha1' ? sha1(bytes) : crc32(bytes);
+  const pretty = algo === 'crc32'
+    ? '0x' + v.toUpperCase()
+    : v.replace(/(.{32})/g, '$1\n').toUpperCase();
+  out.textContent = pretty + '\n\n' + bytes.length + ' байт · ' + algo.toUpperCase();
+}
+
+/* инициализация */
+renderClasses();
+doHash();
+setManifestView(true);
+</script>
+</body>
+</html>
