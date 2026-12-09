@@ -74,10 +74,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        val rawPrefs = getSharedPreferences(UserPreferences.NAME, Context.MODE_PRIVATE)
-        val initialDarkMode = rawPrefs.getBoolean("darkMode", false)
-        val initialDynamic = rawPrefs.getBoolean("dynamicColor", false)
-
         startActivityResultLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
         ) { result ->

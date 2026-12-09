@@ -102,6 +102,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3:1.5.0-alpha29")
+    // Иконки: core-набор (Icons.Filled/Outlined из базовых 40 штук), расширенный набор не нужен.
+    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.14.0-alpha03")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.12.0-alpha04")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.12.0-alpha04")
@@ -124,13 +126,18 @@ implementation(files("libs/procyon-decompiler-0.5.30.jar"))
 
     implementation(files("libs/fernflower-2.5.0.Final.jar"))
 
-    // Только то, что реально нужно для dex: rizin-экосистема (dex-ir, dex-translator) и asm
-    // не используются ни одним модулем — убраны из зависимостей.
+    // Мост dex -> jar для исходного пути «декомпилировать весь пакет»:
+    // d2j (dex-ir/dex-translator) + ASM-визиторы.
+    implementation(files("libs/dex-ir-2.4.38.jar"))
+    implementation(files("libs/dex-translator-2.4.38.jar"))
     implementation(files("libs/dex-reader-api-2.4.38.jar"))
     implementation(files("libs/dex-reader-2.4.38.jar"))
     implementation(files("libs/dex-tools-2.4.38.jar"))
 
     implementation("org.smali:dexlib2:2.5.2")
+    implementation("org.ow2.asm:asm-tree:9.7.1")
+    implementation("org.ow2.asm:asm-util:9.7.1")
+    implementation("org.ow2.asm:asm-commons:9.7.1")
 
     implementation(files("libs/ARSCLib-1.4.0.jar"))
 
